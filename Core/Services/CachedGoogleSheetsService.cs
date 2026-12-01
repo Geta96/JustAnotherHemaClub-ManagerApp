@@ -24,6 +24,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
     private List<PriceRule>? _prices;
     private List<PaymentRequest>? _paymentRequests;
     private List<NewsItem>? _news;
+    private List<string>? _deletedOccurrenceIds;
 
     public CachedGoogleSheetsService(GoogleSheetsService inner) => _inner = inner;
 
@@ -112,6 +113,10 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.DeleteTrainingAsync(trainingId); return; }
         await _inner.DeleteTrainingAsync(trainingId);
         _trainings?.RemoveAll(t => t.Id == trainingId);
+        // The inner service may have just recorded a tombstone for this id
+        // (see GoogleSheetsService.DeleteTrainingAsync) — drop the cached
+        // tombstone list so the next materialization pass re-reads it.
+        _deletedOccurrenceIds = null;
     }
 
     // ---------- Payments ----------
@@ -370,6 +375,27 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _news?.RemoveAll(n => n.Id == newsId);
     }
 
+    // ---------- Deleted recurring-training occurrences (tombstones) ----------
+    public async Task<List<string>> GetDeletedOccurrenceIdsAsync()
+    {
+        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetDeletedOccurrenceIdsAsync();
+        if (_deletedOccurrenceIds is not null) return new List<string>(_deletedOccurrenceIds);
+        await _gate.WaitAsync();
+        try
+        {
+            _deletedOccurrenceIds ??= await _inner.GetDeletedOccurrenceIdsAsync();
+            return new List<string>(_deletedOccurrenceIds);
+        }
+        finally { _gate.Release(); }
+    }
+
+    public async Task AddDeletedOccurrenceAsync(string occurrenceId)
+    {
+        if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.AddDeletedOccurrenceAsync(occurrenceId); return; }
+        await _inner.AddDeletedOccurrenceAsync(occurrenceId);
+        _deletedOccurrenceIds?.Add(occurrenceId);
+    }
+
     // ---------- ICacheControl ----------
     public async Task WarmAsync()
     {
@@ -498,6 +524,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _prices = null;
         _paymentRequests = null;
         _news = null;
+        _deletedOccurrenceIds = null;
     }
 
     public void InvalidateFencers() => _fencers = null;

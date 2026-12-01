@@ -267,6 +267,12 @@ public partial class GoogleSheetsService : IGoogleSheetsService
         var svc = await GetServiceAsync();
         var batch = new Google.Apis.Sheets.v4.Data.BatchClearValuesRequest { Ranges = rangesToClear };
         await svc.Spreadsheets.Values.BatchClear(batch, _spreadsheetId).ExecuteAsync();
+
+        // A materialized recurring occurrence (deterministic id "rec_{ruleId}_{yyyyMMdd}")
+        // must be tombstoned, otherwise the rule is still active and the materializer
+        // regenerates the exact same occurrence on the next pass (e.g. next app launch).
+        if (trainingId.StartsWith("rec_", StringComparison.Ordinal))
+            await AddDeletedOccurrenceAsync(trainingId);
     }
 
     // --- Payments ---

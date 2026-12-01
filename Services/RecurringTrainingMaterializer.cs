@@ -26,11 +26,23 @@ public class RecurringTrainingMaterializer
     /// thanks to deterministic ids, and a look-alike check on (date, start time,
     /// topic) prevents duplicating sessions that were created manually for the
     /// same slot.
+    ///
+    /// Tombstone-aware: an occurrence an instructor explicitly deleted (recorded
+    /// via <see cref="IGoogleSheetsService.AddDeletedOccurrenceAsync"/> when the
+    /// TrainingSession row was removed) is skipped forever, so deleting a weekly
+    /// session actually keeps it deleted instead of having it reappear on the
+    /// next app launch.
     /// </summary>
     public async Task MaterializeDueAsync(int lookAheadDays = 7)
     {
-        var rules    = await _sheets.GetRecurringTrainingsAsync();
-        var existing = await _sheets.GetTrainingsAsync();
+        var rulesTask    = _sheets.GetRecurringTrainingsAsync();
+        var existingTask = _sheets.GetTrainingsAsync();
+        var deletedTask  = _sheets.GetDeletedOccurrenceIdsAsync();
+        await Task.WhenAll(rulesTask, existingTask, deletedTask);
+
+        var rules      = rulesTask.Result;
+        var existing   = existingTask.Result;
+        var deletedIds = deletedTask.Result.ToHashSet(StringComparer.Ordinal);
 
         // Deterministic id => idempotent. Re-running never creates duplicates.
         static string IdFor(RecurringTrainingRule r, DateTime d) =>
@@ -68,6 +80,9 @@ public class RecurringTrainingMaterializer
                 var id = IdFor(rule, d);
                 if (existingIds.Contains(id)) continue;
 
+                // An instructor explicitly deleted this occurrence — never resurrect it.
+                if (deletedIds.Contains(id)) continue;
+
                 // A session already exists for this date+start-time+topic even
                 // though its id isn't ours. Don't pile a duplicate on top of it.
                 var slot = (Date: d.Date, Time: rule.TimeOfDay, Topic: TopicKey(rule.Topic));
@@ -100,6 +115,12 @@ public class RecurringTrainingMaterializer
     /// match (e.g. a manually-created first session). This is the same guard the
     /// batch <see cref="MaterializeDueAsync"/> uses, so calling this from the Home
     /// screen can never produce a duplicate.
+    ///
+    /// Tombstone-aware: throws <see cref="InvalidOperationException"/> if this
+    /// occurrence was explicitly deleted, so callers (e.g. the Home "Next lesson"
+    /// card) don't silently resurrect it — they already treat a thrown exception
+    /// here as "couldn't materialize, try again later", which is the correct
+    /// fallback for a deleted occurrence too (there's nothing to attend).
     /// </summary>
     public async Task<TrainingSession> EnsureOccurrenceAsync(RecurringTrainingRule rule, DateTime date)
     {
@@ -107,7 +128,11 @@ public class RecurringTrainingMaterializer
         var id = OccurrenceId(rule, day);
         var topicKey = (rule.Topic ?? "").Trim().ToLowerInvariant();
 
-        var existing = await _sheets.GetTrainingsAsync();
+        var existingTask = _sheets.GetTrainingsAsync();
+        var deletedTask  = _sheets.GetDeletedOccurrenceIdsAsync();
+        await Task.WhenAll(existingTask, deletedTask);
+
+        var existing = existingTask.Result;
 
         // Already materialized under our deterministic id?
         var byId = existing.FirstOrDefault(t => t.Id == id);
@@ -119,6 +144,11 @@ public class RecurringTrainingMaterializer
             t.Date.TimeOfDay == rule.TimeOfDay &&
             (t.Topic ?? "").Trim().ToLowerInvariant() == topicKey);
         if (bySlot is not null) return bySlot;
+
+        // An instructor explicitly deleted this occurrence — never resurrect it.
+        if (deletedTask.Result.Contains(id))
+            throw new InvalidOperationException(
+                $"Occurrence '{id}' was deleted and must not be re-materialized.");
 
         // Nothing covers this slot yet — create it.
         var session = new TrainingSession

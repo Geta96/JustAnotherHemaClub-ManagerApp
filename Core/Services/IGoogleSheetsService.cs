@@ -82,4 +82,13 @@ public interface IGoogleSheetsService
     Task AddNewsAsync(NewsItem news);
     Task UpsertNewsAsync(NewsItem news);
     Task DeleteNewsAsync(string newsId);
+
+    // ---- Deleted recurring-training occurrences (tombstones) ----
+    // Deleting a materialized TrainingSession row alone isn't enough to keep it
+    // deleted: the recurring rule that generated it is still active and will
+    // happily regenerate the exact same occurrence on the next materialization
+    // pass (e.g. the next app launch). Recording a tombstone here is what the
+    // materializer checks before recreating an occurrence.
+    Task<List<string>> GetDeletedOccurrenceIdsAsync();
+    Task AddDeletedOccurrenceAsync(string occurrenceId);
 }

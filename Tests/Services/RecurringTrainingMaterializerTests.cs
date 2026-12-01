@@ -18,7 +18,19 @@ public class RecurringTrainingMaterializerTests
     private readonly Mock<IGoogleSheetsService> _sheets = new(MockBehavior.Loose);
     private readonly Mock<ICacheControl> _cache = new(MockBehavior.Loose);
 
+    public RecurringTrainingMaterializerTests()
+    {
+        // Default: nothing has been tombstoned. Individual tests can override
+        // via SetupDeletedOccurrences to exercise the tombstone guard.
+        _sheets.Setup(s => s.GetDeletedOccurrenceIdsAsync())
+               .ReturnsAsync(new List<string>());
+    }
+
     private RecurringTrainingMaterializer CreateSut() => new(_sheets.Object, _cache.Object);
+
+    private void SetupDeletedOccurrences(params string[] ids) =>
+        _sheets.Setup(s => s.GetDeletedOccurrenceIdsAsync())
+               .ReturnsAsync(ids.ToList());
 
     /// <summary>
     /// Backs the mock with an in-memory training store that mimics the real
@@ -230,5 +242,42 @@ public class RecurringTrainingMaterializerTests
 
         store.Should().ContainSingle("the look-alike guard must suppress a duplicate for the covered slot");
         store[0].Id.Should().Be("manual-1");
+    }
+
+    // ---------------- Tombstones (deleted occurrences must never come back) ----------------
+
+    [Fact]
+    public async Task MaterializeDue_DoesNotRecreate_TombstonedOccurrence()
+    {
+        var store = SetupTrainingStore();
+        var target = DateTime.Today.AddDays(3);
+        var rule = Rule("r1", target.DayOfWeek, DateTime.Today.AddMonths(-1));
+        SetupRules(rule);
+
+        var occurrenceId = RecurringTrainingMaterializer.OccurrenceId(rule, target);
+        SetupDeletedOccurrences(occurrenceId);
+
+        var sut = CreateSut();
+        await sut.MaterializeDueAsync();
+
+        store.Should().NotContain(t => t.Id == occurrenceId,
+            "a deleted occurrence must never be re-materialized");
+    }
+
+    [Fact]
+    public async Task EnsureOccurrence_Throws_WhenOccurrenceWasTombstoned()
+    {
+        var store = SetupTrainingStore();
+        var rule = Rule("r1", DayOfWeek.Tuesday, new DateTime(2026, 1, 1));
+        var date = new DateTime(2026, 9, 15);
+
+        var occurrenceId = RecurringTrainingMaterializer.OccurrenceId(rule, date);
+        SetupDeletedOccurrences(occurrenceId);
+
+        var sut = CreateSut();
+        var act = () => sut.EnsureOccurrenceAsync(rule, date);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        store.Should().BeEmpty("a deleted occurrence must never be re-materialized");
     }
 }

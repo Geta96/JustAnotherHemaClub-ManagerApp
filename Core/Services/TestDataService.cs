@@ -25,6 +25,7 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     private readonly List<Tournament> _tournaments;
     private readonly List<PaymentRequest> _paymentRequests = new();
     private readonly List<NewsItem> _news;
+    private readonly List<string> _deletedOccurrenceIds = new();
 
     public TestDataService()
     {
@@ -68,6 +69,12 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     public Task DeleteTrainingAsync(string trainingId)
     {
         _trainings.RemoveAll(t => t.Id == trainingId);
+        // Mirrors GoogleSheetsService.DeleteTrainingAsync: deleting a materialized
+        // recurring occurrence also tombstones it so the materializer never
+        // regenerates it on the next pass.
+        if (trainingId.StartsWith("rec_", StringComparison.Ordinal) &&
+            !_deletedOccurrenceIds.Contains(trainingId))
+            _deletedOccurrenceIds.Add(trainingId);
         return Task.CompletedTask;
     }
 
@@ -323,6 +330,18 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     public Task DeleteNewsAsync(string newsId)
     {
         _news.RemoveAll(n => n.Id == newsId);
+        return Task.CompletedTask;
+    }
+
+    // ---- Deleted recurring-training occurrences (tombstones) ----
+
+    public Task<List<string>> GetDeletedOccurrenceIdsAsync() =>
+        Task.FromResult(new List<string>(_deletedOccurrenceIds));
+
+    public Task AddDeletedOccurrenceAsync(string occurrenceId)
+    {
+        if (!string.IsNullOrWhiteSpace(occurrenceId) && !_deletedOccurrenceIds.Contains(occurrenceId))
+            _deletedOccurrenceIds.Add(occurrenceId);
         return Task.CompletedTask;
     }
 
