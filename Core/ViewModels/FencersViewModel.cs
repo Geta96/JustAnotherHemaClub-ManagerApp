@@ -100,7 +100,8 @@ public partial class FencersViewModel : ObservableObject
             var trainingsTask  = _sheets.GetTrainingsAsync();
             var lessonsTask    = _sheets.GetIndividualLessonsAsync();
             var priceRulesTask = _sheets.GetPriceRulesAsync();
-            await Task.WhenAll(fencersTask, trainingsTask, lessonsTask, priceRulesTask);
+            var allPaymentsTask = _sheets.GetAllPaymentsAsync();
+            await Task.WhenAll(fencersTask, trainingsTask, lessonsTask, priceRulesTask, allPaymentsTask);
 
             ct.ThrowIfCancellationRequested();
 
@@ -108,56 +109,19 @@ public partial class FencersViewModel : ObservableObject
             var allTrainings = trainingsTask.Result;
             var allRules = priceRulesTask.Result;
             var allLessons = lessonsTask.Result;
+            var allPayments = allPaymentsTask.Result;
 
             var currentMonthRules = FencerDuesLedger.RulesForMonth(allRules, today.Year, today.Month);
 
-            // Month span for the dues ledger. This MUST match the Finance page:
-            // include the current month, every training month (INCLUDING future
-            // materialized sessions), and any payment-only months. Capping at the
-            // current month or omitting payment-only months makes overpayment
-            // credit that lives in a later month vanish here, so a fencer who is
-            // "Overpaid" on Finance would wrongly show "All payed up" on Fencers.
-            var monthsSet = new HashSet<(int Y, int M)> { (today.Year, today.Month) };
-            foreach (var t in allTrainings) monthsSet.Add((t.Date.Year, t.Date.Month));
-
-            var orderedYm = monthsSet.OrderBy(x => x.Y).ThenBy(x => x.M).ToList();
-            var paymentTasks = orderedYm.ToDictionary(
-                ym => ym, ym => _sheets.GetPaymentsAsync(ym.Y, ym.M));
-            if (paymentTasks.Count > 0)
-                await Task.WhenAll(paymentTasks.Values);
-
-            ct.ThrowIfCancellationRequested();
-
-            // Fold in payment-only months (pre-payments / refunds without a
-            // training), then re-fetch so their payments enter the credit chain.
-            var extraMonths = paymentTasks.Values
-                .SelectMany(t => t.Result)
-                .Select(p => (Y: p.Year, M: p.Month))
-                .Where(ym => !monthsSet.Contains(ym))
-                .Distinct()
-                .ToList();
-            foreach (var ym in extraMonths)
-            {
-                monthsSet.Add(ym);
-                paymentTasks[ym] = _sheets.GetPaymentsAsync(ym.Y, ym.M);
-            }
-            if (extraMonths.Count > 0)
-                await Task.WhenAll(paymentTasks.Values);
-
-            ct.ThrowIfCancellationRequested();
-
-            var monthSpan = monthsSet.OrderBy(x => x.Y).ThenBy(x => x.M).ToList();
-            var paymentsByMonth = monthSpan.ToDictionary(
-                ym => ym, ym => paymentTasks[ym].Result);
-
-            // Flatten every month's payments so the details view's Payment History
-            // card has data to group (previously left empty, so the card showed
-            // nothing on mobile even though Finance/web had the payments).
-            var allPayments = paymentsByMonth.Values.SelectMany(p => p).ToList();
-
             // ===== Heavy CPU aggregation OFF the UI thread =====
+            // Each fencer's status is computed via FencerDuesLedger.ComputeForFencer
+            // — the EXACT same per-fencer algorithm Home uses — so this page can
+            // never diverge from Home/Finance again. (A shared club-wide month set,
+            // as this page used to build, can pull in other fencers' activity/future
+            // months that shift a given fencer's custom-period "cheaper wins"
+            // decision, silently desyncing the numbers between screens.)
             var statusByFencer = await Task.Run(() => ComputeStatuses(
-                all, allTrainings, monthSpan, paymentsByMonth, allRules, today), ct);
+                all, allTrainings, allPayments, allRules, today), ct);
 
             // The page may have been navigated away from while we computed.
             ct.ThrowIfCancellationRequested();
@@ -270,47 +234,28 @@ public partial class FencersViewModel : ObservableObject
 
     /// <summary>
     /// Pure CPU computation of each fencer's CUMULATIVE dues summary (status,
-    /// outstanding split, and the months that still owe) via the shared ledger,
-    /// plus their current-month session count. Safe to run on a background thread.
+    /// outstanding split, and the months that still owe) via the shared
+    /// per-fencer ledger algorithm (the exact same one Home uses), plus their
+    /// current-month session count. Safe to run on a background thread.
     /// </summary>
     private static Dictionary<string, (int Sessions, FencerDuesLedger.DuesSummary Summary)> ComputeStatuses(
         List<Fencer> all,
         List<TrainingSession> allTrainings,
-        List<(int Y, int M)> monthSpan,
-        Dictionary<(int Y, int M), List<Payment>> paymentsByMonth,
+        List<Payment> allPayments,
         List<PriceRule> allRules,
         DateTime today)
     {
-        var attendanceByMonth = monthSpan.ToDictionary(
-            ym => ym,
-            ym => allTrainings.Where(t => t.Date.Year == ym.Y && t.Date.Month == ym.M)
-                              .SelectMany(t => t.AttendeeFencerIds)
-                              .GroupBy(id => id)
-                              .ToDictionary(g => g.Key, g => g.Count()));
-
-        var paidByMonth = monthSpan.ToDictionary(
-            ym => ym,
-            ym => paymentsByMonth[ym]
-                    .GroupBy(p => p.FencerId)
-                    .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)));
-
-        var currentYm = (today.Year, today.Month);
-
         var result = new Dictionary<string, (int, FencerDuesLedger.DuesSummary)>(all.Count);
         foreach (var f in all)
         {
-            var inputs = new List<FencerDuesLedger.MonthInput>(monthSpan.Count);
-            foreach (var ym in monthSpan)
-            {
-                attendanceByMonth[ym].TryGetValue(f.Id, out var att);
-                paidByMonth[ym].TryGetValue(f.Id, out var paid);
-                inputs.Add(new FencerDuesLedger.MonthInput(ym.Y, ym.M, att, paid));
-            }
+            var (results, summary) = FencerDuesLedger.ComputeForFencer(
+                f.Id, f.IsStudent, allTrainings, allPayments, allRules, today);
 
-            var ledger = FencerDuesLedger.Compute(f.IsStudent, inputs, allRules);
-            var summary = FencerDuesLedger.Summarize(ledger, today.Year, today.Month);
+            var sessionsThisMonth = results
+                .Where(r => r.Year == today.Year && r.Month == today.Month)
+                .Select(r => r.Contribution.Quote.SessionsAttended)
+                .FirstOrDefault();
 
-            attendanceByMonth[currentYm].TryGetValue(f.Id, out var sessionsThisMonth);
             result[f.Id] = (sessionsThisMonth, summary);
         }
 

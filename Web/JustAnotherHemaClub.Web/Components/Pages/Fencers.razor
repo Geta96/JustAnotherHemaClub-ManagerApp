@@ -350,6 +350,22 @@ else
             }
             await Task.WhenAll(paymentTasks.Values);
 
+            // Even after folding in training + payment-only months, the set can
+            // still be SPARSE: a calendar month with zero club-wide activity is
+            // simply missing. FencerDuesLedger.ComputeForFencer (used by Home)
+            // always walks every month with no gaps, so a sparse set here
+            // desyncs the credit-carry chain from Home's and is exactly what
+            // makes a fencer who has paid in full wrongly show as "overpaid" by
+            // a phantom amount. Close every gap so Fencers can never diverge
+            // from Home/Finance again.
+            foreach (var ym in FencerDuesLedger.FillMonthGaps(monthsSet)) monthsSet.Add(ym);
+            foreach (var ym in monthsSet)
+            {
+                if (!paymentTasks.ContainsKey(ym))
+                    paymentTasks[ym] = Sheets.GetPaymentsAsync(ym.Y, ym.M);
+            }
+            await Task.WhenAll(paymentTasks.Values);
+
             var monthSpan = monthsSet.OrderBy(x => x.Y).ThenBy(x => x.M).ToList();
             var paymentsByMonth = monthSpan.ToDictionary(ym => ym, ym => paymentTasks[ym].Result);
             _allPayments = paymentsByMonth.Values.SelectMany(p => p).ToList();

@@ -654,10 +654,21 @@
 
             var today = DateTime.Today;
 
+            var fencersTask = Sheets.GetFencersAsync();
             var trainingsTask = Sheets.GetTrainingsAsync();
             var rulesTask = Sheets.GetPriceRulesAsync();
             var paymentsTask = Sheets.GetAllPaymentsAsync();
-            await Task.WhenAll(trainingsTask, rulesTask, paymentsTask);
+            await Task.WhenAll(fencersTask, trainingsTask, rulesTask, paymentsTask);
+
+            // Auth.CurrentFencer is only a snapshot rebuilt from the auth
+            // cookie's claims at login time (see UserSession.EnsureRestoredAsync),
+            // and IsStudent is baked into that cookie — it never refreshes until
+            // the next login. Finance/Fencers/Profile all re-read the live
+            // fencer row instead, so changing IsStudent on Profile would make
+            // Home keep showing the OLD rate while the other pages already show
+            // the new one. Re-read the fresh row here too so Home can never
+            // diverge from the rest of the app again.
+            var me2 = fencersTask.Result.FirstOrDefault(f => f.Id == me.Id) ?? me;
 
             var trainings = trainingsTask.Result;
             var allRules = rulesTask.Result;
@@ -665,7 +676,7 @@
             var currentMonthRules = FencerDuesLedger.RulesForMonth(allRules, today.Year, today.Month);
 
             var (results, summary) = FencerDuesLedger.ComputeForFencer(
-                me.Id, me.IsStudent, trainings, allPayments, allRules, today);
+                me2.Id, me2.IsStudent, trainings, allPayments, allRules, today);
 
             // Build per-month rows (newest first): only show the current month + months behind on payment.
             for (int i = results.Count - 1; i >= 0; i--)
@@ -683,7 +694,7 @@
                 {
                     Year = r.Year,
                     Month = r.Month,
-                    Fencer = me,
+                    Fencer = me2,
                     SessionsAttended = quote.SessionsAttended,
                     TotalCost = quote.TotalDue,
                     AlreadyPaid = contribution.CashPaid,
@@ -695,7 +706,7 @@
                     IsOverpaid = quote.IsOverpaid,
                     ActiveRules = monthRules,
                     Options = PaymentOptionBuilder.Build(
-                        me.IsStudent,
+                        me2.IsStudent,
                         contribution.CashPaid,
                         contribution.CreditIn,
                         quote.SessionsAttended,
@@ -710,7 +721,7 @@
             {
                 FencerDuesLedger.DuesStatus.Overpaid =>
                     (DuesCalculator.DescribeOverpayment(
-                        summary.ThisMonthEffectivePaid, summary.FinalCredit, me.IsStudent,
+                        summary.ThisMonthEffectivePaid, summary.FinalCredit, me2.IsStudent,
                         currentMonthRules), "ok"),
                 FencerDuesLedger.DuesStatus.DueThisMonth =>
                     ($"Due {summary.ThisMonthOutstanding:N0} Ft by the end of this month", "grey"),

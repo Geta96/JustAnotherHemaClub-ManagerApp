@@ -209,7 +209,8 @@ public partial class FinanceViewModel : ObservableObject
             var incomesTask = _sheets.GetIncomesAsync(rangeFrom, rangeTo);
             var rulesTask = _sheets.GetPriceRulesAsync();
             var requestsTask = _sheets.GetPaymentRequestsAsync();
-            await Task.WhenAll(fencersTask, trainingsTask, expensesTask, incomesTask, rulesTask, requestsTask);
+            var allPaymentsTask = _sheets.GetAllPaymentsAsync();
+            await Task.WhenAll(fencersTask, trainingsTask, expensesTask, incomesTask, rulesTask, requestsTask, allPaymentsTask);
 
             ct.ThrowIfCancellationRequested();
 
@@ -219,6 +220,7 @@ public partial class FinanceViewModel : ObservableObject
             var incomesAll = incomesTask.Result;
             var allRules = rulesTask.Result;
             var requests = requestsTask.Result;
+            var allPayments = allPaymentsTask.Result;
             var nameMap = fencers.ToDictionary(f => f.Id, f => f.DisplayName);
 
             var today = DateTime.Today;
@@ -260,49 +262,27 @@ public partial class FinanceViewModel : ObservableObject
             OnPropertyChanged(nameof(HasMyPaymentRequests));
             OnPropertyChanged(nameof(CanSendPaymentRequest));
 
+            // Months list only decides which month CARDS appear — the dues
+            // numbers themselves are computed per-fencer below via
+            // FencerDuesLedger.ComputeAllForFencers, which is the exact same
+            // per-fencer algorithm Home uses. This is what keeps Finance, Fencers
+            // and Home from EVER disagreeing: a shared club-wide month set (the
+            // old approach) can pull in other fencers' activity/future months
+            // that shift a given fencer's custom-period "cheaper wins" decision.
             var monthsSet = new HashSet<(int Y, int M)> { (today.Year, today.Month) };
             foreach (var s in trainings) monthsSet.Add((s.Date.Year, s.Date.Month));
             foreach (var e in expensesAll) monthsSet.Add((e.Date.Year, e.Date.Month));
             foreach (var i in incomesAll) monthsSet.Add((i.Date.Year, i.Date.Month));
+            foreach (var p in allPayments) monthsSet.Add((p.Year, p.Month));
+            foreach (var ym in FencerDuesLedger.FillMonthGaps(monthsSet)) monthsSet.Add(ym);
 
             var ordered = monthsSet
                 .OrderByDescending(t => t.Y).ThenByDescending(t => t.M)
                 .ToList();
 
-            var paymentTasks = ordered
-                .Select(t => _sheets.GetPaymentsAsync(t.Y, t.M))
-                .ToArray();
-            await Task.WhenAll(paymentTasks);
+            var latestMonth = ordered.Count > 0 ? new DateTime(ordered[0].Y, ordered[0].M, 1) : today;
 
             ct.ThrowIfCancellationRequested();
-
-            // A month may carry a payment (a pre-payment, or a refund/correction)
-            // without any attendance, expense or income to advertise it. Those
-            // months MUST still enter the credit-carry chain or their funds would
-            // silently vanish (the classic "owes X here but Y there" mismatch), so
-            // fold any payment-only months in and re-fetch their payments too.
-            var extraMonths = paymentTasks
-                .SelectMany(t => t.Result)
-                .Select(p => (Y: p.Year, M: p.Month))
-                .Where(ym => !monthsSet.Contains(ym))
-                .Distinct()
-                .ToList();
-
-            if (extraMonths.Count > 0)
-            {
-                foreach (var ym in extraMonths) monthsSet.Add(ym);
-
-                ordered = monthsSet
-                    .OrderByDescending(t => t.Y).ThenByDescending(t => t.M)
-                    .ToList();
-
-                paymentTasks = ordered
-                    .Select(t => _sheets.GetPaymentsAsync(t.Y, t.M))
-                    .ToArray();
-                await Task.WhenAll(paymentTasks);
-
-                ct.ThrowIfCancellationRequested();
-            }
 
             // Everything from here to the UI assignment is pure CPU work
             // (grouping, the credit-carry pre-pass, per-month VM building and the
@@ -310,11 +290,9 @@ public partial class FinanceViewModel : ObservableObject
             // block the dispatcher — otherwise the UI freezes even though the
             // work itself is parallelised. Only the final collection mutation is
             // marshalled back onto the UI thread.
-            var payments = paymentTasks.Select(t => t.Result).ToArray();
-
             var computed = await Task.Run(() => ComputeFinance(
-                fencers, trainings, expensesAll, incomesAll, allRules,
-                ordered, payments, today, isInstructor, currentFencerId, Year), ct);
+                fencers, trainings, expensesAll, incomesAll, allPayments, allRules,
+                ordered, today, latestMonth, isInstructor, currentFencerId, Year), ct);
 
             // The page may have been navigated away from while we computed.
             // Publishing now would mutate a detached CollectionView, which
@@ -424,19 +402,18 @@ public partial class FinanceViewModel : ObservableObject
         List<TrainingSession> trainings,
         List<Expense> expensesAll,
         List<Income> incomesAll,
+        List<Payment> allPayments,
         List<PriceRule> allRules,
         List<(int Y, int M)> ordered,
-        List<Payment>[] payments,
         DateTime today,
+        DateTime latestMonth,
         bool isInstructor,
         string? currentFencerId,
         int yearSnapshot)
     {
-        // ===== Per-month inputs (computed once, reused by both the credit
-        // pre-pass and the row-building loop). =====
+        // ===== Per-month inputs (computed once, reused by the row-building loop). =====
         var rulesByMonth = new Dictionary<(int Y, int M), List<PriceRule>>(ordered.Count);
-        var attendanceByMonth = new Dictionary<(int Y, int M), Dictionary<string, int>>(ordered.Count);
-        var paidByMonth = new Dictionary<(int Y, int M), Dictionary<string, decimal>>(ordered.Count);
+        var paymentsByMonth = new Dictionary<(int Y, int M), List<Payment>>(ordered.Count);
 
         for (int i = 0; i < ordered.Count; i++)
         {
@@ -449,32 +426,23 @@ public partial class FinanceViewModel : ObservableObject
                             (r.EndDate is null || r.EndDate.Value.Date >= from))
                 .ToList();
 
-            attendanceByMonth[ym] = trainings
-                .Where(s => s.Date.Year == ym.Y && s.Date.Month == ym.M)
-                .SelectMany(s => s.AttendeeFencerIds)
-                .GroupBy(id => id)
-                .ToDictionary(g => g.Key, g => g.Count());
-
-            paidByMonth[ym] = payments[i]
-                .GroupBy(p => p.FencerId)
-                .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+            paymentsByMonth[ym] = allPayments.Where(p => p.Year == ym.Y && p.Month == ym.M).ToList();
         }
 
-        // ===== Credit-carry pre-pass =====
-        var ascending = ordered.OrderBy(t => t.Y).ThenBy(t => t.M).ToList();
-
-        // ===== Single shared dues ledger =====
+        // ===== Single shared dues ledger — per fencer, exactly like Home =====
         // Both the Finance page and the Home payment-status card compute dues
-        // through FencerDuesLedger, so the "owes X" figure can never disagree
-        // between screens. Custom-period passes and overpayment credit-carry are
-        // resolved inside it — a custom period is billed exactly like any other
-        // month (full price on the first attended month, covered thereafter).
-        var ledger = FencerDuesLedger.ComputeAll(
+        // through FencerDuesLedger.ComputeForFencer (per fencer), so the "owes X"
+        // figure can never disagree between screens. Custom-period passes and
+        // overpayment credit-carry are resolved inside it — a custom period is
+        // billed exactly like any other month (full price on the first attended
+        // month, covered thereafter).
+        var ledger = FencerDuesLedger.ComputeAllForFencers(
             fencers.Where(f => f.Active),
-            ascending,
-            attendanceByMonth,
-            paidByMonth,
-            allRules);
+            trainings,
+            allPayments,
+            allRules,
+            today,
+            latestMonth);
 
         var perMonth = new (MonthFinanceVm Vm,
                             decimal Income, decimal Expenses, int Sessions,
@@ -501,9 +469,7 @@ public partial class FinanceViewModel : ObservableObject
             var monthSessionsList = trainings
                 .Where(s => s.Date.Year == y && s.Date.Month == m)
                 .ToList();
-            var attendance = attendanceByMonth[ym];
-            var monthPayments = payments[i];
-            var paidByFencer = paidByMonth[ym];
+            var monthPayments = paymentsByMonth[ym];
             var monthRules = rulesByMonth[ym];
 
             var from = new DateTime(y, m, 1);
@@ -527,8 +493,7 @@ public partial class FinanceViewModel : ObservableObject
 
             foreach (var f in fencersForMonth)
             {
-                attendance.TryGetValue(f.Id, out var count);
-                paidByFencer.TryGetValue(f.Id, out var cashPaid);
+                var cashPaid = monthPayments.Where(p => p.FencerId == f.Id).Sum(p => p.Amount);
 
                 // Final, credit-aware quote for this fencer/month straight from
                 // the shared ledger (period passes + carry already applied).
@@ -540,7 +505,7 @@ public partial class FinanceViewModel : ObservableObject
 
                 var isMine = f.Id == currentFencerId;
 
-                if (count == 0 && cashPaid == 0m && creditIn == 0m && !isMine)
+                if (quote.SessionsAttended == 0 && cashPaid == 0m && creditIn == 0m && !isMine)
                     continue;
 
                 monthVm.AddDue(new FencerDueRow(f, quote, cashPaid, creditIn)

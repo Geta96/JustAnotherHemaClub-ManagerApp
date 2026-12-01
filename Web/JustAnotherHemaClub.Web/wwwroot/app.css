@@ -605,7 +605,7 @@ html, body {
 .kv .k.wine, .kv .v.wine, .sub-title.wine { color: var(--wine); }
 
 .subsection { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(140,90,89,.20); }
-.sub-title { font-weight: 700; color: var('--muted'); font-size: 13px; margin-bottom: 6px; }
+.sub-title { font-weight: 700; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 
 .fencer-hero .stack-form { margin: 14px 20px 20px; }
 
@@ -643,7 +643,6 @@ html, body {
     text-wrap: balance;      /* evens out ragged lines (modern browsers) */
     overflow-wrap: normal;   /* don't break inside a word */
     word-break: keep-all;
-    line-height: 1.25;
 }
 
 /* Home payment-status card (mirrors the MAUI Home payment-status label) */
@@ -659,7 +658,7 @@ html, body {
     font-size: 14px;
 }
 .stat-row .slate { color: var(--slate); }
-.stat-row .wine { color: var('--wine'); }
+.stat-row .wine { color: var(--wine); }
 
 .leaderboard {
     list-style: none;

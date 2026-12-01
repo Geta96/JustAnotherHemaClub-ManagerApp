@@ -120,6 +120,35 @@ public static class FencerDuesLedger
     }
 
     /// <summary>
+    /// Expands a (possibly sparse) set of "months with activity" into a
+    /// CONTIGUOUS ascending sequence covering every calendar month between the
+    /// earliest and latest entry (inclusive). A quiet calendar month — no
+    /// training, no expense/income, no payment anywhere in the club — would
+    /// otherwise be silently skipped by callers that only seed the month set
+    /// from activity. That gap desyncs the credit-carry chain from
+    /// <see cref="ComputeForFencer"/> (used by Home), which always walks every
+    /// month with no gaps, and is exactly what causes Finance and Home to
+    /// disagree on a fencer's overpay/owed figure from that point forward. Any
+    /// caller that seeds <see cref="Compute"/> or <see cref="ComputeAll"/> from
+    /// a set of "active" months MUST run it through here first.
+    /// </summary>
+    public static List<(int Y, int M)> FillMonthGaps(IEnumerable<(int Y, int M)> months)
+    {
+        var list = months as IList<(int Y, int M)> ?? months.ToList();
+        if (list.Count == 0) return new List<(int Y, int M)>();
+
+        var ordered = list.OrderBy(ym => ym.Y).ThenBy(ym => ym.M).ToList();
+        var first = new DateTime(ordered[0].Y, ordered[0].M, 1);
+        var last = new DateTime(ordered[^1].Y, ordered[^1].M, 1);
+
+        var result = new List<(int Y, int M)>();
+        for (var d = first; d <= last; d = d.AddMonths(1))
+            result.Add((d.Year, d.Month));
+
+        return result;
+    }
+
+    /// <summary>
     /// Computes the full dues ledger for ONE fencer over the supplied months
     /// (which MUST be in ascending chronological order). Custom-period passes and
     /// credit carry are applied inline, so every returned quote is final.
@@ -268,9 +297,13 @@ public static class FencerDuesLedger
     /// <summary>
     /// Builds the full chronological month span for a single fencer from both
     /// their attended trainings and their recorded payments (up to
-    /// <paramref name="today"/>), then runs <see cref="Compute"/> and
-    /// <see cref="Summarize"/>. Shared by Home (MAUI &amp; Web) and
-    /// NotificationSyncService so they can never diverge from Finance.
+    /// <paramref name="today"/>, or <paramref name="throughMonth"/> when given —
+    /// e.g. Finance needs to show a future month that already has a
+    /// pre-materialized training), then runs <see cref="Compute"/> and
+    /// <see cref="Summarize"/>. Shared by Home (MAUI &amp; Web), Finance, Fencers
+    /// and NotificationSyncService so NONE of them can ever diverge: every
+    /// screen that shows a fencer's dues MUST funnel through this exact method
+    /// per fencer, never re-derive its own month axis.
     /// </summary>
     public static (IReadOnlyList<MonthResult> Results, DuesSummary Summary) ComputeForFencer(
         string fencerId,
@@ -278,15 +311,26 @@ public static class FencerDuesLedger
         IReadOnlyList<TrainingSession> trainings,
         IReadOnlyList<Payment> allPayments,
         IReadOnlyList<PriceRule> allRules,
-        DateTime today)
+        DateTime today,
+        DateTime? throughMonth = null)
     {
         var currentMonthStart = new DateTime(today.Year, today.Month, 1);
+
+        // The walk never ends before the current month, but callers that also
+        // display future pre-materialized months (Finance) can push it later.
+        var endMonthStart = currentMonthStart;
+        if (throughMonth is { } through)
+        {
+            var requested = new DateTime(through.Year, through.Month, 1);
+            if (requested > endMonthStart) endMonthStart = requested;
+        }
 
         var candidateMonths = new List<(int Year, int Month)> { (today.Year, today.Month) };
 
         foreach (var t in trainings)
         {
-            if (t.Date.Date <= today.Date && t.AttendeeFencerIds.Contains(fencerId))
+            var monthStart = new DateTime(t.Date.Year, t.Date.Month, 1);
+            if (monthStart <= endMonthStart && t.AttendeeFencerIds.Contains(fencerId))
                 candidateMonths.Add((t.Date.Year, t.Date.Month));
         }
 
@@ -294,7 +338,7 @@ public static class FencerDuesLedger
         {
             if (p.FencerId == fencerId &&
                 p.Year > 0 && p.Month is >= 1 and <= 12 &&
-                new DateTime(p.Year, p.Month, 1) <= currentMonthStart)
+                new DateTime(p.Year, p.Month, 1) <= endMonthStart)
             {
                 candidateMonths.Add((p.Year, p.Month));
             }
@@ -307,7 +351,7 @@ public static class FencerDuesLedger
 
         var monthInputs = new List<MonthInput>();
         for (var d = new DateTime(firstYm.Year, firstYm.Month, 1);
-             d <= currentMonthStart;
+             d <= endMonthStart;
              d = d.AddMonths(1))
         {
             var y = d.Year;
@@ -327,5 +371,51 @@ public static class FencerDuesLedger
         var results = Compute(isStudent, monthInputs, allRules);
         var summary = Summarize(results, today.Year, today.Month);
         return (results, summary);
+    }
+
+    /// <summary>
+    /// Bulk variant of <see cref="ComputeForFencer"/>: runs it for every active
+    /// fencer, fanned out across cores. Used by Finance/Fencers so EVERY fencer's
+    /// numbers come from the exact same per-fencer month axis Home uses — a
+    /// shared club-wide month set (as Finance/Fencers used to build) can pull in
+    /// other fencers' activity/future-materialized months that shift a given
+    /// fencer's custom-period "cheaper wins" decision, silently diverging from
+    /// Home. This guarantees that can never happen again.
+    /// </summary>
+    public static Dictionary<(string Fid, int Y, int M), MonthContribution> ComputeAllForFencers(
+        IEnumerable<Fencer> activeFencers,
+        IReadOnlyList<TrainingSession> trainings,
+        IReadOnlyList<Payment> allPayments,
+        IReadOnlyList<PriceRule> allRules,
+        DateTime today,
+        DateTime? throughMonth = null)
+    {
+        var fencerList = activeFencers as IList<Fencer> ?? activeFencers.ToList();
+        var partials = new Dictionary<(string, int, int), MonthContribution>[fencerList.Count];
+
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
+        };
+
+        Parallel.For(0, fencerList.Count, parallelOptions, idx =>
+        {
+            var f = fencerList[idx];
+            var (results, _) = ComputeForFencer(f.Id, f.IsStudent, trainings, allPayments, allRules, today, throughMonth);
+
+            var local = new Dictionary<(string, int, int), MonthContribution>(results.Count);
+            foreach (var r in results)
+                local[(f.Id, r.Year, r.Month)] = r.Contribution;
+
+            partials[idx] = local;
+        });
+
+        var result = new Dictionary<(string Fid, int Y, int M), MonthContribution>(
+            fencerList.Count * 4);
+        foreach (var local in partials)
+            foreach (var kv in local)
+                result[kv.Key] = kv.Value;
+
+        return result;
     }
 }

@@ -240,19 +240,41 @@ public static class DuesCalculator
 
         var effective = (rules is null || rules.Count == 0) ? DefaultRules : rules;
 
-        // Biggest whole-period pass (unlimited monthly / multi-month / custom period).
+        // Must mirror Calculate()'s tier selection exactly, or this badge can
+        // disagree with the fencer's real TotalDue/Overpayment that the ledger
+        // already computed:
+        //   • a custom-period pass is a one-off window charge, not a recurring
+        //     monthly price — Calculate() excludes it from normal billing, so it
+        //     must be excluded here too (otherwise a still-active period rule
+        //     with no/overlapping EndDate leaks into the "monthly pass" price).
+        //   • when multiple rule rows exist for the SAME tier (e.g. a price
+        //     change over time), only the newest one counts — comparing against
+        //     a stale superseded price is exactly what produces a bogus overpay.
+        var dedupedTiers = effective
+            .Where(r => !r.IsCustomPeriod)
+            .GroupBy(r => (r.SessionCount, r.MonthCount))
+            .Select(g => g
+                .OrderByDescending(r => r.StartDate.Date)
+                .ThenByDescending(r => r.FullPrice)
+                .First())
+            .ToList();
+
+        // Biggest whole-period pass (unlimited monthly / multi-month), amortized
+        // to its per-calendar-month cost exactly like Calculate() does.
         decimal monthPrice = 0m;
         // Cheapest per-session rate across all session-based tiers (single + packs).
         decimal perSession = 0m;
 
-        foreach (var r in effective)
+        foreach (var r in dedupedTiers)
         {
             var price = PriceFor(r, isStudent);
             if (price <= 0m) continue;
 
             if (r.SessionCount == 0)
             {
-                if (price > monthPrice) monthPrice = price;
+                var months = Math.Max(1, r.MonthCount);
+                var perMonth = price / months;
+                if (perMonth > monthPrice) monthPrice = perMonth;
             }
             else
             {
