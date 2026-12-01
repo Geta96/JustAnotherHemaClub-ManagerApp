@@ -259,8 +259,15 @@
                                                                 <Label Text="{Binding Date, StringFormat='{0:yyyy-MM-dd}'}"
                                                                        FontAttributes="Bold" TextColor="{StaticResource Wine}"
                                                                        FontSize="13" />
-                                                                <Label Text="{Binding Description}" Style="{StaticResource Caption}"
-                                                                       LineBreakMode="TailTruncation" />
+                                                                <Label Style="{StaticResource Caption}"
+                                                                       LineBreakMode="TailTruncation">
+                                                                    <Label.Text>
+                                                                        <MultiBinding StringFormat="{}{0} · {1}">
+                                                                            <Binding Path="Category" />
+                                                                            <Binding Path="Description" />
+                                                                        </MultiBinding>
+                                                                    </Label.Text>
+                                                                </Label>
                                                             </VerticalStackLayout>
                                                             <Label Grid.Column="1" Text="{Binding Amount, StringFormat='{0:N0}'}"
                                                                    TextColor="{StaticResource Slate}"
@@ -315,8 +322,15 @@
                                                                 <Label Text="{Binding Date, StringFormat='{0:yyyy-MM-dd}'}"
                                                                        FontAttributes="Bold" TextColor="{StaticResource Wine}"
                                                                        FontSize="13" />
-                                                                <Label Text="{Binding Description}" Style="{StaticResource Caption}"
-                                                                       LineBreakMode="TailTruncation" />
+                                                                <Label Style="{StaticResource Caption}"
+                                                                       LineBreakMode="TailTruncation">
+                                                                    <Label.Text>
+                                                                        <MultiBinding StringFormat="{}{0} · {1}">
+                                                                            <Binding Path="Category" />
+                                                                            <Binding Path="Description" />
+                                                                        </MultiBinding>
+                                                                    </Label.Text>
+                                                                </Label>
                                                             </VerticalStackLayout>
                                                             <Label Grid.Column="1" Text="{Binding Amount, StringFormat='{0:N0}'}"
                                                                    TextColor="{StaticResource Slate}"

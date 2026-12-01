@@ -461,65 +461,18 @@ public partial class HomeViewModel : ObservableObject
 
             var trainingsTask = _sheets.GetTrainingsAsync();
             var rulesTask = _sheets.GetPriceRulesAsync();
-            await Task.WhenAll(trainingsTask, rulesTask);
+            var paymentsTask = _sheets.GetAllPaymentsAsync();
+            await Task.WhenAll(trainingsTask, rulesTask, paymentsTask);
 
             var trainings = trainingsTask.Result;
             var allRules = rulesTask.Result;
+            var allPayments = paymentsTask.Result;
             var currentMonthRules = FencerDuesLedger.RulesForMonth(allRules, today.Year, today.Month);
 
-            // Months (up to the current one) in which this fencer attended
-            // anything, in chronological order.
-            var attendedMonths = trainings
-                .Where(t => t.Date.Date <= today &&
-                            t.AttendeeFencerIds.Contains(me.Id))
-                .Select(t => (Year: t.Date.Year, Month: t.Date.Month))
-                .Distinct()
-                .OrderBy(t => t.Year).ThenBy(t => t.Month)
-                .ToList();
-
-            // Always include the current month in the span so the user can see/request
-            // payments for this month even if they haven't attended yet.
-            var firstYm = attendedMonths.Count > 0
-                ? attendedMonths[0]
-                : (Year: today.Year, Month: today.Month);
-
-            var allMonths = new List<(int Year, int Month)>();
-            for (var d = new DateTime(firstYm.Year, firstYm.Month, 1);
-                 d <= new DateTime(today.Year, today.Month, 1);
-                 d = d.AddMonths(1))
-            {
-                allMonths.Add((d.Year, d.Month));
-            }
-
-            // Fetch payments for every month in the span in parallel.
-            var paymentTasks = allMonths
-                .Select(ym => _sheets.GetPaymentsAsync(ym.Year, ym.Month))
-                .ToArray();
-            await Task.WhenAll(paymentTasks);
-
-            // Build the raw per-month facts and hand them to the SHARED ledger,
-            // so Home, Finance and the profile all agree on what a fencer owes
-            // (custom-period passes and credit carry are handled inside it).
-            var monthInputs = new List<FencerDuesLedger.MonthInput>(allMonths.Count);
-            for (int i = 0; i < allMonths.Count; i++)
-            {
-                var ym = allMonths[i];
-
-                var attendedCount = trainings
-                    .Count(t => t.Date.Year == ym.Year && t.Date.Month == ym.Month &&
-                                t.AttendeeFencerIds.Contains(me.Id));
-
-                var cashPaid = paymentTasks[i].Result
-                    .Where(p => p.FencerId == me.Id)
-                    .Sum(p => p.Amount);
-
-                monthInputs.Add(new FencerDuesLedger.MonthInput(
-                    ym.Year, ym.Month, attendedCount, cashPaid));
-            }
-
-            // Run the shared ledger and reduce it to the cumulative summary.
-            var results = FencerDuesLedger.Compute(me.IsStudent, monthInputs, allRules);
-            var summary = FencerDuesLedger.Summarize(results, today.Year, today.Month);
+            // Run the shared ledger (handles credit carry, custom-period passes,
+            // and pre-payments made before first attendance).
+            var (results, summary) = FencerDuesLedger.ComputeForFencer(
+                me.Id, me.IsStudent, trainings, allPayments, allRules, today);
 
             // Build per-month rows (newest first): only show the current month + months behind on payment.
             for (int i = results.Count - 1; i >= 0; i--)

@@ -25,6 +25,7 @@ public class NotificationSyncServiceTests
 
         _sheets.Setup(s => s.GetFencersAsync()).ReturnsAsync(new List<Fencer>());
         _sheets.Setup(s => s.GetPaymentRequestsAsync()).ReturnsAsync(new List<PaymentRequest>());
+        _sheets.Setup(s => s.GetAllPaymentsAsync()).ReturnsAsync(new List<Payment> { });
         _sheets.Setup(s => s.GetPaymentsAsync(It.IsAny<int>(), It.IsAny<int>())).ReturnsAsync(new List<Payment>());
         _sheets.Setup(s => s.GetNewsAsync()).ReturnsAsync(new List<NewsItem>());
         _sheets.Setup(s => s.GetIndividualLessonsAsync()).ReturnsAsync(new List<IndividualLesson>());
@@ -157,6 +158,7 @@ public class NotificationSyncServiceTests
 
         _sheets.Setup(s => s.GetPaymentRequestsAsync()).ReturnsAsync(new List<PaymentRequest> { acceptedReq });
         _sheets.Setup(s => s.GetPaymentsAsync(today.Year, today.Month)).ReturnsAsync(new List<Payment> { matchingPayment });
+        _sheets.Setup(s => s.GetAllPaymentsAsync()).ReturnsAsync(new List<Payment> { matchingPayment }); // or payment
 
         await CreateSut().CheckAndNotifyAsync();
 
@@ -187,7 +189,7 @@ public class NotificationSyncServiceTests
             Amount = 9000m,
             PaidOn = DateTime.Now
         };
-        _sheets.Setup(s => s.GetPaymentsAsync(today.Year, today.Month)).ReturnsAsync(new List<Payment> { payment });
+        _sheets.Setup(s => s.GetAllPaymentsAsync()).ReturnsAsync(new List<Payment> { payment });
 
         await CreateSut().CheckAndNotifyAsync();
 
@@ -614,5 +616,67 @@ public class NotificationSyncServiceTests
             It.IsAny<int>(),
             "1 on 1 lesson scheduled",
             It.Is<string>(msg => msg.Contains("Coach A") && msg.Contains("Sabre"))), Times.Once);
+    }
+
+    [Fact]
+    public async Task CheckAndNotifyAsync_UsesGetAllPaymentsAsync_NeverCallsPerMonthOverload()
+    {
+        _auth.RestoreSession(new Fencer { Id = "f-allpay", Name = "Member" });
+        _settings.Setup(s => s.IsEnabled("f-allpay")).Returns(true);
+
+        await CreateSut().CheckAndNotifyAsync();
+
+        // The per-month overload must not be used anywhere in the normal sync
+        // path now that payments are fetched once via GetAllPaymentsAsync and
+        // filtered in-memory (avoids N redundant sheet reads).
+        _sheets.Verify(s => s.GetPaymentsAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        _sheets.Verify(s => s.GetAllPaymentsAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CheckAndNotifyAsync_PaymentFromDifferentMonth_DoesNotTriggerPaymentRecordedNotification()
+    {
+        var today = DateTime.Today;
+        _auth.RestoreSession(new Fencer { Id = "f-othermonth", Name = "Member" });
+        _settings.Setup(s => s.IsEnabled("f-othermonth")).Returns(true);
+
+        // A payment that exists in the full dataset but belongs to a different
+        // month must be filtered out of paymentsThisMonth and must NOT fire a
+        // "Payment recorded" notification (regression guard for the switch from
+        // GetPaymentsAsync(year, month) to GetAllPaymentsAsync() + in-memory filter).
+        var otherMonth = today.AddMonths(-2);
+        var oldPayment = new Payment
+        {
+            FencerId = "f-othermonth",
+            Year = otherMonth.Year,
+            Month = otherMonth.Month,
+            Amount = 5000m,
+            PaidOn = otherMonth
+        };
+        _sheets.Setup(s => s.GetAllPaymentsAsync()).ReturnsAsync(new List<Payment> { oldPayment });
+
+        await CreateSut().CheckAndNotifyAsync();
+
+        _notifications.Verify(n => n.Show(
+            It.IsAny<int>(),
+            "Payment recorded",
+            It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CheckAndNotifyAsync_InvalidatesPaymentsCacheWithoutYearMonthFilter()
+    {
+        var cache = new Mock<ICacheControl>();
+        var sut = new NotificationSyncService(_sheets.Object, _auth, _settings.Object, _notifications.Object, cache.Object);
+
+        _auth.RestoreSession(new Fencer { Id = "f-cache", Name = "Member" });
+        _settings.Setup(s => s.IsEnabled("f-cache")).Returns(true);
+
+        await sut.CheckAndNotifyAsync();
+
+        // Must invalidate the whole payments cache (no year/month filter) so that
+        // GetAllPaymentsAsync() always sees fresh remote data, including edits to
+        // prior months (which the old per-month invalidation would have missed).
+        cache.Verify(c => c.InvalidatePayments(null, null), Times.AtLeastOnce);
     }
 }

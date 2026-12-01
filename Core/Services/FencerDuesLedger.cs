@@ -264,4 +264,68 @@ public static class FencerDuesLedger
 
         return result;
     }
+
+    /// <summary>
+    /// Builds the full chronological month span for a single fencer from both
+    /// their attended trainings and their recorded payments (up to
+    /// <paramref name="today"/>), then runs <see cref="Compute"/> and
+    /// <see cref="Summarize"/>. Shared by Home (MAUI &amp; Web) and
+    /// NotificationSyncService so they can never diverge from Finance.
+    /// </summary>
+    public static (IReadOnlyList<MonthResult> Results, DuesSummary Summary) ComputeForFencer(
+        string fencerId,
+        bool isStudent,
+        IReadOnlyList<TrainingSession> trainings,
+        IReadOnlyList<Payment> allPayments,
+        IReadOnlyList<PriceRule> allRules,
+        DateTime today)
+    {
+        var currentMonthStart = new DateTime(today.Year, today.Month, 1);
+
+        var candidateMonths = new List<(int Year, int Month)> { (today.Year, today.Month) };
+
+        foreach (var t in trainings)
+        {
+            if (t.Date.Date <= today.Date && t.AttendeeFencerIds.Contains(fencerId))
+                candidateMonths.Add((t.Date.Year, t.Date.Month));
+        }
+
+        foreach (var p in allPayments)
+        {
+            if (p.FencerId == fencerId &&
+                p.Year > 0 && p.Month is >= 1 and <= 12 &&
+                new DateTime(p.Year, p.Month, 1) <= currentMonthStart)
+            {
+                candidateMonths.Add((p.Year, p.Month));
+            }
+        }
+
+        var firstYm = candidateMonths
+            .OrderBy(ym => ym.Year)
+            .ThenBy(ym => ym.Month)
+            .First();
+
+        var monthInputs = new List<MonthInput>();
+        for (var d = new DateTime(firstYm.Year, firstYm.Month, 1);
+             d <= currentMonthStart;
+             d = d.AddMonths(1))
+        {
+            var y = d.Year;
+            var m = d.Month;
+
+            var attendedCount = trainings.Count(t =>
+                t.Date.Year == y && t.Date.Month == m &&
+                t.AttendeeFencerIds.Contains(fencerId));
+
+            var cashPaid = allPayments
+                .Where(p => p.FencerId == fencerId && p.Year == y && p.Month == m)
+                .Sum(p => p.Amount);
+
+            monthInputs.Add(new MonthInput(y, m, attendedCount, cashPaid));
+        }
+
+        var results = Compute(isStudent, monthInputs, allRules);
+        var summary = Summarize(results, today.Year, today.Month);
+        return (results, summary);
+    }
 }

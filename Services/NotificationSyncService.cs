@@ -65,20 +65,23 @@ public sealed class NotificationSyncService
         // Invalidate cached slices so background/resume sync always sees fresh remote changes
         _cache?.InvalidateFencers();
         _cache?.InvalidatePaymentRequests();
-        _cache?.InvalidatePayments(today.Year, today.Month);
+        _cache?.InvalidatePayments();
         _cache?.InvalidateNews();
         _cache?.InvalidateIndividualLessons();
 
         var fencersTask = _sheets.GetFencersAsync();
         var requestsTask = _sheets.GetPaymentRequestsAsync();
-        var paymentsTask = _sheets.GetPaymentsAsync(today.Year, today.Month);
+        var paymentsTask = _sheets.GetAllPaymentsAsync();
         var newsTask = _sheets.GetNewsAsync();
         var lessonsTask = _sheets.GetIndividualLessonsAsync();
         await Task.WhenAll(fencersTask, requestsTask, paymentsTask, newsTask, lessonsTask);
 
         var fencers = fencersTask.Result;
         var requests = requestsTask.Result;
-        var paymentsThisMonth = paymentsTask.Result;
+        var allPayments = paymentsTask.Result;
+        var paymentsThisMonth = allPayments
+            .Where(p => p.Year == today.Year && p.Month == today.Month)
+            .ToList();
         var newsList = newsTask.Result;
         var lessons = lessonsTask.Result ?? new List<IndividualLesson>();
         var names = fencers.ToDictionary(f => f.Id, f => f.DisplayName);
@@ -250,22 +253,27 @@ public sealed class NotificationSyncService
             var reminderKey = $"eom_reminded_{me.Id}_{today.Year}_{today.Month}";
             if (!Preferences.Default.Get(reminderKey, false))
             {
-                var trainings = await _sheets.GetTrainingsAsync();
-                var rules = await _sheets.GetPriceRulesAsync();
+                _cache?.InvalidateTrainings();
+                _cache?.InvalidatePrices();
 
-                var attendedCount = trainings.Count(t =>
-                    t.Date.Year == today.Year && t.Date.Month == today.Month &&
-                    t.AttendeeFencerIds.Contains(me.Id));
-                var paidThisMonth = paymentsThisMonth.Where(p => p.FencerId == me.Id).Sum(p => p.Amount);
-                var monthRules = FencerDuesLedger.RulesForMonth(rules, today.Year, today.Month);
-                var quote = DuesCalculator.Calculate(attendedCount, me.IsStudent, monthRules, paidThisMonth);
+                var trainingsTask = _sheets.GetTrainingsAsync();
+                var rulesTask = _sheets.GetPriceRulesAsync();
+                await Task.WhenAll(trainingsTask, rulesTask);
 
-                if (quote.Outstanding > 0)
+                var (_, summary) = FencerDuesLedger.ComputeForFencer(
+                    me.Id,
+                    meFresh.IsStudent,
+                    trainingsTask.Result,
+                    allPayments,
+                    rulesTask.Result,
+                    today);
+
+                if (summary.TotalOutstanding > 0m)
                 {
                     _notifications.Show(
                         reminderKey.GetHashCode(),
                         "Monthly dues reminder",
-                        $"You have {quote.Outstanding:N0} Ft in unpaid fees for {today:MMMM}.");
+                        $"You have {summary.TotalOutstanding:N0} Ft in unpaid fees for {today:MMMM}.");
                 }
                 Preferences.Default.Set(reminderKey, true);
             }

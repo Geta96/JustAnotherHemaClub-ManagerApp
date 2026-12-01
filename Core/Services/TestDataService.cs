@@ -71,6 +71,9 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
         return Task.CompletedTask;
     }
 
+    public Task<List<Payment>> GetAllPaymentsAsync() =>
+        Task.FromResult(new List<Payment>(_payments));
+
     public Task<List<Payment>> GetPaymentsAsync(int year, int month) =>
         Task.FromResult(_payments.Where(p => p.Year == year && p.Month == month).ToList());
 

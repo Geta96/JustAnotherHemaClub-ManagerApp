@@ -270,7 +270,7 @@ public partial class GoogleSheetsService : IGoogleSheetsService
     }
 
     // --- Payments ---
-    public async Task<List<Payment>> GetPaymentsAsync(int year, int month)
+    public async Task<List<Payment>> GetAllPaymentsAsync()
     {
         // UNFORMATTED + SheetRowMapper.TryParseDate so serial-stored dates can't be
         // re-read as locale-formatted text and flipped (see GetTrainingsAsync).
@@ -285,16 +285,23 @@ public partial class GoogleSheetsService : IGoogleSheetsService
                 Amount = decimal.TryParse(S(r, 3), NumberStyles.Any, CultureInfo.InvariantCulture, out var a) ? a : 0m,
                 PaidOn = SheetRowMapper.TryParseDate(S(r, 4), out var paidOn) ? paidOn : default
             })
-            .Where(p => p.Year == year && p.Month == month)
             .ToList();
     }
 
-    public Task MarkPaidAsync(Payment p) =>
+    public async Task<List<Payment>> GetPaymentsAsync(int year, int month)
+    {
+        var all = await GetAllPaymentsAsync();
+        return all.Where(p => p.Year == year && p.Month == month).ToList();
+    }
+
+    public Task MarkPaidAsync(Payment payment) =>
         AppendAsync("Payments!A1", new List<object>
         {
-            p.FencerId, p.Year, p.Month,
-            p.Amount.ToString(CultureInfo.InvariantCulture),
-            p.PaidOn.ToString("o", CultureInfo.InvariantCulture)
+            payment.FencerId,
+            payment.Year,
+            payment.Month,
+            payment.Amount.ToString(CultureInfo.InvariantCulture),
+            payment.PaidOn.ToString("o", CultureInfo.InvariantCulture)
         });
 
     // --- Expenses ---

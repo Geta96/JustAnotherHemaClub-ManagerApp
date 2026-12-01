@@ -18,7 +18,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
     private List<Expense>? _expenses;
     private List<Income>? _incomes;
     private List<MonthNote>? _monthNotes;
-    private readonly Dictionary<(int Y, int M), List<Payment>> _paymentsByMonth = new();
+    private List<Payment>? _payments;
     private List<IndividualLesson>? _individualLessons;
     private List<RecurringTrainingRule>? _recurringTrainings;
     private List<PriceRule>? _prices;
@@ -114,32 +114,33 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _trainings?.RemoveAll(t => t.Id == trainingId);
     }
 
-    // ---------- Payments (keyed per month) ----------
-    public async Task<List<Payment>> GetPaymentsAsync(int year, int month)
+    // ---------- Payments ----------
+    public async Task<List<Payment>> GetAllPaymentsAsync()
     {
-        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetPaymentsAsync(year, month);
-        if (_paymentsByMonth.TryGetValue((year, month), out var cached))
-            return Clone(cached);
+        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetAllPaymentsAsync();
+        if (_payments is not null) return Clone(_payments);
 
         await _gate.WaitAsync();
         try
         {
-            if (!_paymentsByMonth.TryGetValue((year, month), out cached))
-            {
-                cached = await _inner.GetPaymentsAsync(year, month);
-                _paymentsByMonth[(year, month)] = cached;
-            }
-            return Clone(cached);
+            _payments ??= await _inner.GetAllPaymentsAsync();
+            return Clone(_payments);
         }
         finally { _gate.Release(); }
+    }
+
+    public async Task<List<Payment>> GetPaymentsAsync(int year, int month)
+    {
+        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetPaymentsAsync(year, month);
+        var all = await GetAllPaymentsAsync();
+        return all.Where(p => p.Year == year && p.Month == month).ToList();
     }
 
     public async Task MarkPaidAsync(Payment payment)
     {
         if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.MarkPaidAsync(payment); return; }
         await _inner.MarkPaidAsync(payment);
-        if (_paymentsByMonth.TryGetValue((payment.Year, payment.Month), out var list))
-            list.Add(payment);
+        _payments?.Add(payment);
     }
 
     // ---------- Expenses ----------
@@ -381,18 +382,17 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         var incomes = _inner.GetIncomesAsync(DateTime.MinValue.AddYears(1),
                                              DateTime.MaxValue.AddYears(-1));
         var notes = _inner.GetMonthNotesAsync();
-        var today = DateTime.Today;
-        var currentMonthPayments = _inner.GetPaymentsAsync(today.Year, today.Month);
+        var allPayments = _inner.GetAllPaymentsAsync();
         var prices = _inner.GetPriceRulesAsync();
 
-        await Task.WhenAll(fencers, trainings, expenses, incomes, notes, currentMonthPayments, prices);
+        await Task.WhenAll(fencers, trainings, expenses, incomes, notes, allPayments, prices);
 
         _fencers = fencers.Result;
         _trainings = trainings.Result;
         _expenses = expenses.Result;
         _incomes = incomes.Result;
         _monthNotes = notes.Result;
-        _paymentsByMonth[(today.Year, today.Month)] = currentMonthPayments.Result;
+        _payments = allPayments.Result;
         _prices = prices.Result;
     }
 
@@ -423,25 +423,11 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         if (_fencers is null)  tasks.Add(FillFencersAsync());
         if (_trainings is null) tasks.Add(FillTrainingsAsync());
         if (_prices is null)   tasks.Add(FillPricesAsync());
-
-        // Warm the last few months of payments in parallel. The Finance and
-        // Fencers pages fetch one month per network round-trip, so pre-warming
-        // the recent window (which the user is most likely to look at first)
-        // removes the bulk of their cold first-load latency.
-        var today = DateTime.Today;
-        for (int back = 0; back < PrefetchPaymentMonths; back++)
-        {
-            var d = today.AddMonths(-back);
-            if (!_paymentsByMonth.ContainsKey((d.Year, d.Month)))
-                tasks.Add(FillPaymentsAsync(d.Year, d.Month));
-        }
+        if (_payments is null) tasks.Add(FillPaymentsAsync());
 
         if (tasks.Count > 0)
             await Task.WhenAll(tasks);
     }
-
-    /// <summary>How many recent months of payments the background prefetch warms.</summary>
-    private const int PrefetchPaymentMonths = 3;
 
     private async Task FillTournamentHeadersAsync()
     {
@@ -491,15 +477,11 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         finally { _gate.Release(); }
     }
 
-    private async Task FillPaymentsAsync(int year, int month)
+    private async Task FillPaymentsAsync()
     {
-        var data = await _inner.GetPaymentsAsync(year, month);
+        var data = await _inner.GetAllPaymentsAsync();
         await _gate.WaitAsync();
-        try
-        {
-            if (!_paymentsByMonth.ContainsKey((year, month)))
-                _paymentsByMonth[(year, month)] = data;
-        }
+        try { _payments ??= data; }
         finally { _gate.Release(); }
     }
 
@@ -510,7 +492,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _expenses = null;
         _incomes = null;
         _monthNotes = null;
-        _paymentsByMonth.Clear();
+        _payments = null;
         _individualLessons = null;
         _recurringTrainings = null;
         _prices = null;
@@ -529,12 +511,9 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
     public void InvalidatePaymentRequests() => _paymentRequests = null;
     public void InvalidateNews() => _news = null;
 
-    public void InvalidatePayments(int? year = null, int? month = null)
-    {
-        if (year is null || month is null) _paymentsByMonth.Clear();
-        else _paymentsByMonth.Remove((year.Value, month.Value));
-    }
+    public void InvalidatePayments(int? year = null, int? month = null) => _payments = null;
 
-    // Defensive copies so a caller can't mutate the cached lists.
-    private static List<T> Clone<T>(List<T> source) => new(source);
+    // Defensive copies so callers can mutate what they get back without
+    // corrupting the shared cache.
+    private static List<T> Clone<T>(List<T> source) => new List<T>(source);
 }

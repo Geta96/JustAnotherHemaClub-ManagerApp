@@ -21,6 +21,7 @@ public interface IGoogleSheetsService
     Task UpsertTrainingAsync(TrainingSession training);
     Task DeleteTrainingAsync(string trainingId);
 
+    Task<List<Payment>> GetAllPaymentsAsync();
     Task<List<Payment>> GetPaymentsAsync(int year, int month);
     Task MarkPaidAsync(Payment payment);
 
