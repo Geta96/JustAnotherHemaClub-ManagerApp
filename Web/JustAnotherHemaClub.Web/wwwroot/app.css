@@ -127,6 +127,9 @@ html, body {
     font-size: 24px;
     margin: 0 auto 16px;
     max-width: 860px;
+    user-select: none;
+    cursor: default;
+    outline: none;
 }
 .card {
     background: var(--cream-soft);
@@ -1369,9 +1372,10 @@ html, body {
     .flyout-toggle:checked ~ .scrim { display: block; }
 }
 
-/* Router focuses the h1 on navigation for a11y; hide the visible box but keep
-   it for keyboard users who Tab to it. */
-.page-title:focus:not(:focus-visible) {
+/* Router focuses the h1 on navigation for a11y; the element isn't interactive
+   so we never want a visible focus ring, regardless of how the browser
+   classifies the programmatic .focus() call. */
+.page-title:focus {
     outline: none;
 }
 
