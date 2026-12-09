@@ -28,4 +28,5 @@ public interface ICacheControl
     void InvalidateTournaments();
     void InvalidatePaymentRequests();
     void InvalidateNews();
+    void InvalidateStudentStatusChanges();
 }

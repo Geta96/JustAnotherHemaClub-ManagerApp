@@ -462,17 +462,23 @@ public partial class HomeViewModel : ObservableObject
             var trainingsTask = _sheets.GetTrainingsAsync();
             var rulesTask = _sheets.GetPriceRulesAsync();
             var paymentsTask = _sheets.GetAllPaymentsAsync();
-            await Task.WhenAll(trainingsTask, rulesTask, paymentsTask);
+            var statusHistoryTask = _sheets.GetStudentStatusChangesAsync();
+            await Task.WhenAll(trainingsTask, rulesTask, paymentsTask, statusHistoryTask);
 
             var trainings = trainingsTask.Result;
             var allRules = rulesTask.Result;
             var allPayments = paymentsTask.Result;
+            var myStatusHistory = statusHistoryTask.Result
+                .Where(c => c.FencerId == me.Id)
+                .ToList();
             var currentMonthRules = FencerDuesLedger.RulesForMonth(allRules, today.Year, today.Month);
 
             // Run the shared ledger (handles credit carry, custom-period passes,
-            // and pre-payments made before first attendance).
+            // and pre-payments made before first attendance). Uses the fencer's
+            // per-month student status history so a status change mid-year isn't
+            // rebilled retroactively.
             var (results, summary) = FencerDuesLedger.ComputeForFencer(
-                me.Id, me.IsStudent, trainings, allPayments, allRules, today);
+                me.Id, myStatusHistory, me.IsStudent, trainings, allPayments, allRules, today);
 
             // Build per-month rows (newest first): only show the current month + months behind on payment.
             for (int i = results.Count - 1; i >= 0; i--)

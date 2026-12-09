@@ -46,6 +46,10 @@ public interface IGoogleSheetsService
     Task UpsertPriceRuleAsync(PriceRule rule);
     Task DeletePriceRuleAsync(string ruleId);
 
+    // ---- Student status history (per-fencer, append-only; mirrors PriceRule windows) ----
+    Task<List<StudentStatusChange>> GetStudentStatusChangesAsync();
+    Task UpsertStudentStatusChangeAsync(StudentStatusChange change);
+
     // ---- Tournaments (normalised + versioned) ----
 
     Task<List<Tournament>> GetTournamentHeadersAsync();

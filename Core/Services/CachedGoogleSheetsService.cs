@@ -25,6 +25,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
     private List<PaymentRequest>? _paymentRequests;
     private List<NewsItem>? _news;
     private List<string>? _deletedOccurrenceIds;
+    private List<StudentStatusChange>? _studentStatusChanges;
 
     public CachedGoogleSheetsService(GoogleSheetsService inner) => _inner = inner;
 
@@ -309,29 +310,29 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _prices?.RemoveAll(r => r.Id == ruleId);
     }
 
-    // ---------- Payment requests ----------
-    public async Task<List<PaymentRequest>> GetPaymentRequestsAsync()
+    // ---------- Student status changes ----------
+    public async Task<List<StudentStatusChange>> GetStudentStatusChangesAsync()
     {
-        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetPaymentRequestsAsync();
-        if (_paymentRequests is not null) return Clone(_paymentRequests);
+        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetStudentStatusChangesAsync();
+        if (_studentStatusChanges is not null) return Clone(_studentStatusChanges);
         await _gate.WaitAsync();
         try
         {
-            _paymentRequests ??= await _inner.GetPaymentRequestsAsync();
-            return Clone(_paymentRequests);
+            _studentStatusChanges ??= await _inner.GetStudentStatusChangesAsync();
+            return Clone(_studentStatusChanges);
         }
         finally { _gate.Release(); }
     }
 
-    public async Task UpsertPaymentRequestAsync(PaymentRequest request)
+    public async Task UpsertStudentStatusChangeAsync(StudentStatusChange change)
     {
-        if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.UpsertPaymentRequestAsync(request); return; }
-        await _inner.UpsertPaymentRequestAsync(request);
-        if (_paymentRequests is not null)
+        if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.UpsertStudentStatusChangeAsync(change); return; }
+        await _inner.UpsertStudentStatusChangeAsync(change);
+        if (_studentStatusChanges is not null)
         {
-            var idx = _paymentRequests.FindIndex(r => r.Id == request.Id);
-            if (idx >= 0) _paymentRequests[idx] = request;
-            else _paymentRequests.Add(request);
+            var idx = _studentStatusChanges.FindIndex(c => c.Id == change.Id);
+            if (idx >= 0) _studentStatusChanges[idx] = change;
+            else _studentStatusChanges.Add(change);
         }
     }
 
@@ -410,8 +411,9 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         var notes = _inner.GetMonthNotesAsync();
         var allPayments = _inner.GetAllPaymentsAsync();
         var prices = _inner.GetPriceRulesAsync();
+        var statusChanges = _inner.GetStudentStatusChangesAsync();
 
-        await Task.WhenAll(fencers, trainings, expenses, incomes, notes, allPayments, prices);
+        await Task.WhenAll(fencers, trainings, expenses, incomes, notes, allPayments, prices, statusChanges);
 
         _fencers = fencers.Result;
         _trainings = trainings.Result;
@@ -420,6 +422,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _monthNotes = notes.Result;
         _payments = allPayments.Result;
         _prices = prices.Result;
+        _studentStatusChanges = statusChanges.Result;
     }
 
     /// <summary>
@@ -450,6 +453,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         if (_trainings is null) tasks.Add(FillTrainingsAsync());
         if (_prices is null)   tasks.Add(FillPricesAsync());
         if (_payments is null) tasks.Add(FillPaymentsAsync());
+        if (_studentStatusChanges is null) tasks.Add(FillStudentStatusChangesAsync());
 
         if (tasks.Count > 0)
             await Task.WhenAll(tasks);
@@ -511,6 +515,14 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         finally { _gate.Release(); }
     }
 
+    private async Task FillStudentStatusChangesAsync()
+    {
+        var data = await _inner.GetStudentStatusChangesAsync();
+        await _gate.WaitAsync();
+        try { _studentStatusChanges ??= data; }
+        finally { _gate.Release(); }
+    }
+
     public void InvalidateAll()
     {
         _fencers = null;
@@ -525,6 +537,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _paymentRequests = null;
         _news = null;
         _deletedOccurrenceIds = null;
+        _studentStatusChanges = null;
     }
 
     public void InvalidateFencers() => _fencers = null;
@@ -537,6 +550,7 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
     public void InvalidatePrices() => _prices = null;
     public void InvalidatePaymentRequests() => _paymentRequests = null;
     public void InvalidateNews() => _news = null;
+    public void InvalidateStudentStatusChanges() => _studentStatusChanges = null;
 
     public void InvalidatePayments(int? year = null, int? month = null) => _payments = null;
 

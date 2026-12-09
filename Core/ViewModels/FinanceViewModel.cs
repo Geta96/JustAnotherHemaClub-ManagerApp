@@ -441,8 +441,8 @@ public partial class FinanceViewModel : ObservableObject
             trainings,
             allPayments,
             allRules,
-            today,
-            latestMonth);
+            today: today,
+            throughMonth: latestMonth);
 
         var perMonth = new (MonthFinanceVm Vm,
                             decimal Income, decimal Expenses, int Sessions,

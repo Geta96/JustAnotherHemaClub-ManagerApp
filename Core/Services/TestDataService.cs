@@ -26,6 +26,7 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     private readonly List<PaymentRequest> _paymentRequests = new();
     private readonly List<NewsItem> _news;
     private readonly List<string> _deletedOccurrenceIds = new();
+    private readonly List<StudentStatusChange> _studentStatusChanges = new();
 
     public TestDataService()
     {
@@ -143,6 +144,17 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     public Task DeletePriceRuleAsync(string ruleId)
     {
         _priceRules.RemoveAll(r => r.Id == ruleId);
+        return Task.CompletedTask;
+    }
+
+    public Task<List<StudentStatusChange>> GetStudentStatusChangesAsync() =>
+        Task.FromResult(new List<StudentStatusChange>(_studentStatusChanges));
+
+    public Task UpsertStudentStatusChangeAsync(StudentStatusChange change)
+    {
+        var idx = _studentStatusChanges.FindIndex(c => c.Id == change.Id);
+        if (idx >= 0) _studentStatusChanges[idx] = change;
+        else _studentStatusChanges.Add(change);
         return Task.CompletedTask;
     }
 
@@ -362,6 +374,7 @@ public sealed class TestDataService : IGoogleSheetsService, ICacheControl
     public void InvalidateTournaments() { }
     public void InvalidatePaymentRequests() { }
     public void InvalidateNews() { }
+    public void InvalidateStudentStatusChanges() { }
 
     // ======================== DUMMY DATA BUILDERS ========================
 

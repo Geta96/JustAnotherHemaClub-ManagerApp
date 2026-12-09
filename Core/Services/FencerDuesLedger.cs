@@ -16,7 +16,10 @@ namespace JustAnotherHemaClub.Services;
 ///     the full period price lands on the first attended month in the window,
 ///     later attended months in the same window are covered (0 due), and the
 ///     cheaper-wins rule falls back to normal billing when that is cheaper,
-///   • overpayment credit carried forward from earlier months.
+///   • overpayment credit carried forward from earlier months,
+///   • per-month student status — a fencer's dues for a given month use
+///     whatever student status was ACTUALLY true that month (via
+///     <see cref="StudentStatusChange"/> history), never their current flag.
 ///
 /// Callers only supply raw facts per month (sessions attended + cash paid);
 /// they never re-implement any of the billing or credit-carry logic.
@@ -69,6 +72,9 @@ public static class FencerDuesLedger
     /// <summary>A fully-settled summary — used as the fallback when no data exists.</summary>
     public static DuesSummary AllPaidSummary { get; } =
         new(DuesStatus.AllPaid, 0m, 0m, 0m, 0m, 0m, Array.Empty<UnpaidMonth>());
+
+    /// <summary>Empty status history — shorthand for callers that don't have any yet.</summary>
+    private static readonly IReadOnlyList<StudentStatusChange> NoHistory = Array.Empty<StudentStatusChange>();
 
     /// <summary>
     /// Reduces a computed ledger into the cumulative summary shown on the Home
@@ -150,29 +156,42 @@ public static class FencerDuesLedger
 
     /// <summary>
     /// Computes the full dues ledger for ONE fencer over the supplied months
-    /// (which MUST be in ascending chronological order). Custom-period passes and
-    /// credit carry are applied inline, so every returned quote is final.
+    /// (which MUST be in ascending chronological order), using the fencer's
+    /// CURRENT student flag for every month. Kept for callers that don't yet
+    /// have per-month status history; prefer the overload below when you do.
     /// </summary>
     public static IReadOnlyList<MonthResult> Compute(
         bool isStudent,
         IReadOnlyList<MonthInput> monthsAscending,
+        IReadOnlyList<PriceRule> allRules) =>
+        Compute(NoHistory, isStudent, monthsAscending, allRules);
+
+    /// <summary>
+    /// Computes the full dues ledger for ONE fencer over the supplied months
+    /// (which MUST be in ascending chronological order). Custom-period passes and
+    /// credit carry are applied inline, so every returned quote is final. Each
+    /// month's billing uses the student status that was actually true THAT month
+    /// (resolved via <paramref name="statusHistory"/>, falling back to
+    /// <paramref name="currentIsStudent"/> when no history is recorded).
+    /// </summary>
+    public static IReadOnlyList<MonthResult> Compute(
+        IReadOnlyList<StudentStatusChange> statusHistory,
+        bool currentIsStudent,
+        IReadOnlyList<MonthInput> monthsAscending,
         IReadOnlyList<PriceRule> allRules)
     {
-        var periodOverride = BuildPeriodOverride(isStudent, monthsAscending, allRules);
-
+        var periodOverride = BuildPeriodOverride(statusHistory, currentIsStudent, monthsAscending, allRules);
         var results = new List<MonthResult>(monthsAscending.Count);
         decimal credit = 0m;
 
         foreach (var m in monthsAscending)
         {
+            var isStudentThisMonth = IsStudentInMonth(statusHistory, currentIsStudent, m.Year, m.Month);
             var applied = m.CashPaid + credit;
 
-            // A custom period is just another month whose price is fixed by the
-            // period rule instead of the per-month tier table — same credit-carry
-            // maths either way.
             var quote = periodOverride.TryGetValue((m.Year, m.Month), out var ov)
                 ? DuesCalculator.FixedQuote(m.Sessions, ov.TotalDue, applied, ov.Label)
-                : DuesCalculator.Calculate(m.Sessions, isStudent, RulesForMonth(allRules, m.Year, m.Month), applied);
+                : DuesCalculator.Calculate(m.Sessions, isStudentThisMonth, RulesForMonth(allRules, m.Year, m.Month), applied);
 
             results.Add(new MonthResult(m.Year, m.Month, new MonthContribution(quote, m.CashPaid, credit)));
             credit = quote.Overpayment;
@@ -193,7 +212,8 @@ public static class FencerDuesLedger
         IReadOnlyList<(int Y, int M)> monthsAscending,
         Dictionary<(int Y, int M), Dictionary<string, int>> attendanceByMonth,
         Dictionary<(int Y, int M), Dictionary<string, decimal>> paidByMonth,
-        IReadOnlyList<PriceRule> allRules)
+        IReadOnlyList<PriceRule> allRules,
+        IReadOnlyDictionary<string, IReadOnlyList<StudentStatusChange>>? statusHistoryByFencer = null)
     {
         var fencerList = activeFencers as IList<Fencer> ?? activeFencers.ToList();
         var partials = new Dictionary<(string, int, int), MonthContribution>[fencerList.Count];
@@ -215,7 +235,12 @@ public static class FencerDuesLedger
                 inputs.Add(new MonthInput(ym.Y, ym.M, att, paid));
             }
 
-            var res = Compute(f.IsStudent, inputs, allRules);
+            var history = (statusHistoryByFencer is not null &&
+                           statusHistoryByFencer.TryGetValue(f.Id, out var h))
+                ? h
+                : NoHistory;
+
+            var res = Compute(history, f.IsStudent, inputs, allRules);
 
             var local = new Dictionary<(string, int, int), MonthContribution>(res.Count);
             foreach (var r in res)
@@ -240,9 +265,13 @@ public static class FencerDuesLedger
     /// attended month; later attended months in the window are covered at 0).
     /// Cheaper-wins: if summing normal per-month dues across the attended months
     /// would cost less, the period pass is skipped and normal billing applies.
+    /// The period's own price is resolved from the status of the FIRST attended
+    /// month in the window (the month it's actually charged on); the cheaper-wins
+    /// comparison resolves each month's normal billing from its own status.
     /// </summary>
     private static Dictionary<(int Y, int M), (decimal TotalDue, string Label)> BuildPeriodOverride(
-        bool isStudent,
+        IReadOnlyList<StudentStatusChange> statusHistory,
+        bool currentIsStudent,
         IReadOnlyList<MonthInput> monthsAscending,
         IReadOnlyList<PriceRule> allRules)
     {
@@ -270,13 +299,20 @@ public static class FencerDuesLedger
 
             if (attendedMonths.Count == 0) continue;
 
-            var periodPrice = DuesCalculator.PriceFor(rule, isStudent);
+            // The period is charged once, on the first attended month — price it
+            // using that month's actual student status.
+            var firstMonth = attendedMonths[0];
+            var isStudentForPeriod = IsStudentInMonth(statusHistory, currentIsStudent, firstMonth.Year, firstMonth.Month);
+            var periodPrice = DuesCalculator.PriceFor(rule, isStudentForPeriod);
 
             decimal normalSum = 0m;
             foreach (var m in attendedMonths)
+            {
+                var isStudentThisMonth = IsStudentInMonth(statusHistory, currentIsStudent, m.Year, m.Month);
                 normalSum += DuesCalculator
-                    .Calculate(m.Sessions, isStudent, RulesForMonth(allRules, m.Year, m.Month))
+                    .Calculate(m.Sessions, isStudentThisMonth, RulesForMonth(allRules, m.Year, m.Month))
                     .TotalDue;
+            }
 
             // normalSum == 0 means there is no applicable per-month tier at all
             // (the period pass is the only rule), so it must NOT count as cheaper.
@@ -304,10 +340,32 @@ public static class FencerDuesLedger
     /// and NotificationSyncService so NONE of them can ever diverge: every
     /// screen that shows a fencer's dues MUST funnel through this exact method
     /// per fencer, never re-derive its own month axis.
+    ///
+    /// Uses the fencer's CURRENT student flag for every month. Prefer the
+    /// overload below (with <paramref name="statusHistory"/>) once a caller has
+    /// fetched the fencer's <see cref="StudentStatusChange"/> history, so a
+    /// fencer who lost/gained student status mid-year isn't rebilled
+    /// retroactively for months before the change.
     /// </summary>
     public static (IReadOnlyList<MonthResult> Results, DuesSummary Summary) ComputeForFencer(
         string fencerId,
         bool isStudent,
+        IReadOnlyList<TrainingSession> trainings,
+        IReadOnlyList<Payment> allPayments,
+        IReadOnlyList<PriceRule> allRules,
+        DateTime today,
+        DateTime? throughMonth = null) =>
+        ComputeForFencer(fencerId, NoHistory, isStudent, trainings, allPayments, allRules, today, throughMonth);
+
+    /// <summary>
+    /// Same as the overload above, but resolves each month's student status from
+    /// <paramref name="statusHistory"/> (falling back to <paramref name="currentIsStudent"/>
+    /// when the fencer has no recorded status changes).
+    /// </summary>
+    public static (IReadOnlyList<MonthResult> Results, DuesSummary Summary) ComputeForFencer(
+        string fencerId,
+        IReadOnlyList<StudentStatusChange> statusHistory,
+        bool currentIsStudent,
         IReadOnlyList<TrainingSession> trainings,
         IReadOnlyList<Payment> allPayments,
         IReadOnlyList<PriceRule> allRules,
@@ -368,7 +426,7 @@ public static class FencerDuesLedger
             monthInputs.Add(new MonthInput(y, m, attendedCount, cashPaid));
         }
 
-        var results = Compute(isStudent, monthInputs, allRules);
+        var results = Compute(statusHistory, currentIsStudent, monthInputs, allRules);
         var summary = Summarize(results, today.Year, today.Month);
         return (results, summary);
     }
@@ -381,6 +439,10 @@ public static class FencerDuesLedger
     /// other fencers' activity/future-materialized months that shift a given
     /// fencer's custom-period "cheaper wins" decision, silently diverging from
     /// Home. This guarantees that can never happen again.
+    ///
+    /// <paramref name="statusHistoryByFencer"/> is optional: when omitted (or a
+    /// fencer has no entry), every month for that fencer falls back to their
+    /// current <see cref="Fencer.IsStudent"/> flag — the pre-history behaviour.
     /// </summary>
     public static Dictionary<(string Fid, int Y, int M), MonthContribution> ComputeAllForFencers(
         IEnumerable<Fencer> activeFencers,
@@ -388,7 +450,8 @@ public static class FencerDuesLedger
         IReadOnlyList<Payment> allPayments,
         IReadOnlyList<PriceRule> allRules,
         DateTime today,
-        DateTime? throughMonth = null)
+        DateTime? throughMonth = null,
+        IReadOnlyDictionary<string, IReadOnlyList<StudentStatusChange>>? statusHistoryByFencer = null)
     {
         var fencerList = activeFencers as IList<Fencer> ?? activeFencers.ToList();
         var partials = new Dictionary<(string, int, int), MonthContribution>[fencerList.Count];
@@ -401,7 +464,13 @@ public static class FencerDuesLedger
         Parallel.For(0, fencerList.Count, parallelOptions, idx =>
         {
             var f = fencerList[idx];
-            var (results, _) = ComputeForFencer(f.Id, f.IsStudent, trainings, allPayments, allRules, today, throughMonth);
+
+            var history = (statusHistoryByFencer is not null &&
+                           statusHistoryByFencer.TryGetValue(f.Id, out var h))
+                ? h
+                : NoHistory;
+
+            var (results, _) = ComputeForFencer(f.Id, history, f.IsStudent, trainings, allPayments, allRules, today, throughMonth);
 
             var local = new Dictionary<(string, int, int), MonthContribution>(results.Count);
             foreach (var r in results)
@@ -417,5 +486,30 @@ public static class FencerDuesLedger
                 result[kv.Key] = kv.Value;
 
         return result;
+    }
+
+    /// <summary>
+    /// Resolves whether a fencer was a student during a given calendar month, based
+    /// on their status-change history. Falls back to <paramref name="currentFlag"/>
+    /// when no history exists (new fencers / pre-migration data), so nothing breaks
+    /// for fencers who've never changed status.
+    /// </summary>
+    public static bool IsStudentInMonth(
+        IReadOnlyList<StudentStatusChange> history, bool currentFlag, int year, int month)
+    {
+        if (history.Count == 0) return currentFlag;
+
+        var monthEnd = new DateTime(year, month, 1).AddMonths(1).AddDays(-1);
+
+        var applicable = history
+            .Where(h => h.EffectiveDate.Date <= monthEnd)
+            .OrderByDescending(h => h.EffectiveDate.Date)
+            .FirstOrDefault();
+
+        // No change had taken effect yet by this month — nothing is known, so
+        // assume whatever the earliest recorded status was (safer than "not student").
+        return applicable is not null
+            ? applicable.IsStudent
+            : history.OrderBy(h => h.EffectiveDate.Date).First().IsStudent;
     }
 }
