@@ -397,6 +397,32 @@ public sealed partial class CachedGoogleSheetsService : IGoogleSheetsService, IC
         _deletedOccurrenceIds?.Add(occurrenceId);
     }
 
+    // ---------- Payment Requests ----------
+    public async Task<List<PaymentRequest>> GetPaymentRequestsAsync()
+    {
+        if (ServiceSwap.IsActive) return await ServiceSwap.CurrentSheets!.GetPaymentRequestsAsync();
+        if (_paymentRequests is not null) return Clone(_paymentRequests);
+        await _gate.WaitAsync();
+        try
+        {
+            _paymentRequests ??= await _inner.GetPaymentRequestsAsync();
+            return Clone(_paymentRequests);
+        }
+        finally { _gate.Release(); }
+    }
+
+    public async Task UpsertPaymentRequestAsync(PaymentRequest request)
+    {
+        if (ServiceSwap.IsActive) { await ServiceSwap.CurrentSheets!.UpsertPaymentRequestAsync(request); return; }
+        await _inner.UpsertPaymentRequestAsync(request);
+        if (_paymentRequests is not null)
+        {
+            var idx = _paymentRequests.FindIndex(r => r.Id == request.Id);
+            if (idx >= 0) _paymentRequests[idx] = request;
+            else _paymentRequests.Add(request);
+        }
+    }
+
     // ---------- ICacheControl ----------
     public async Task WarmAsync()
     {
