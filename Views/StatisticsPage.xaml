@@ -3,13 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
              xmlns:m="clr-namespace:JustAnotherHemaClub.Models;assembly=JustAnotherHemaClub.Core"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.StatisticsPage"
              x:DataType="vm:StatisticsViewModel"
              Title="Statistics">
 
     <Shell.TitleView>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Fill">
-            <Label Grid.Column="0" Text="Statistics" Style="{StaticResource HeaderTitle}" />
+            <Label Grid.Column="0" Text="{loc:Translate Stats_Title}" Style="{StaticResource HeaderTitle}" />
             <Label Grid.Column="1" Style="{StaticResource HeaderRefreshIcon}">
                 <Label.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnRefreshTapped" />
@@ -26,7 +27,7 @@
                                      IsVisible="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
 
                     <!-- Per-month breakdown -->
-                    <Label Text="Monthly breakdown" Style="{StaticResource H2}" />
+                    <Label Text="{loc:Translate Stats_MonthlyBreakdown}" Style="{StaticResource H2}" />
                     <CollectionView ItemsSource="{Binding Months}">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="vm:MonthStatRow">
@@ -36,13 +37,13 @@
                                                Text="{Binding Title}" FontAttributes="Bold"
                                                TextColor="{StaticResource Wine}" />
                                         <Label Grid.Row="1" Grid.Column="0"
-                                               Text="{Binding Sessions, StringFormat='{0} sessions'}"
+                                               Text="{Binding SessionsText}"
                                                Style="{StaticResource Caption}" />
                                         <Label Grid.Row="1" Grid.Column="1"
-                                               Text="{Binding Income, StringFormat='In {0:N0}'}"
+                                               Text="{Binding IncomeText}"
                                                TextColor="{StaticResource Slate}" />
                                         <Label Grid.Row="1" Grid.Column="2"
-                                               Text="{Binding Expenses, StringFormat='Out {0:N0}'}"
+                                               Text="{Binding ExpensesText}"
                                                TextColor="{StaticResource Wine}" />
                                         <Label Grid.Row="1" Grid.Column="3"
                                                Text="{Binding Balance, StringFormat='= {0:N0}'}"
@@ -56,11 +57,11 @@
                     <!-- Leaderboards -->
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Best attendance — last 3 months" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Stats_BestAttendanceRecent}" Style="{StaticResource H2}" />
                             <Label Text="{Binding RecentAttendanceSubtitle}" Style="{StaticResource Caption}" />
-                            <Label Text="Top 5 - Instructors excluded" Style="{StaticResource Caption}" />
+                            <Label Text="{loc:Translate Stats_Top5InstructorsExcluded}" Style="{StaticResource Caption}" />
 
-                            <Label Text="No attendance recorded in this window."
+                            <Label Text="{loc:Translate Stats_NoAttendanceWindow}"
                                    Style="{StaticResource Caption}"
                                    IsVisible="{Binding TopAttendanceRecent.Count, Converter={StaticResource InverseBoolConverter}, FallbackValue=False}" />
 
@@ -83,8 +84,8 @@
 
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Best attendance — all time" Style="{StaticResource H2}" />
-                            <Label Text="Top 5 - Instructors excluded" Style="{StaticResource Caption}" />
+                            <Label Text="{loc:Translate Stats_BestAttendanceAllTime}" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Stats_Top5InstructorsExcluded}" Style="{StaticResource Caption}" />
 
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopAttendanceAllTime}" Spacing="4">
                                 <BindableLayout.ItemTemplate>
@@ -105,8 +106,8 @@
 
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Most 1 on 1 lessons given" Style="{StaticResource H2}" />
-                            <Label Text="Accepted lessons - Instructors only" Style="{StaticResource Caption}" />
+                            <Label Text="{loc:Translate Stats_MostLessonsGiven}" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Stats_AcceptedInstructorsOnly}" Style="{StaticResource Caption}" />
 
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopOneOnOneGivers}" Spacing="4">
                                 <BindableLayout.ItemTemplate>
@@ -127,8 +128,8 @@
 
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Most 1 on 1 lessons received" Style="{StaticResource H2}" />
-                            <Label Text="Accepted lessons only" Style="{StaticResource Caption}" />
+                            <Label Text="{loc:Translate Stats_MostLessonsReceived}" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Stats_AcceptedOnly}" Style="{StaticResource Caption}" />
 
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopOneOnOneReceivers}" Spacing="4">
                                 <BindableLayout.ItemTemplate>
@@ -152,17 +153,17 @@
                              IsVisible="{Binding IsLoggedInInstructor}" />
                     <VerticalStackLayout Spacing="2" Padding="0,4,0,0"
                                          IsVisible="{Binding IsLoggedInInstructor}">
-                        <Label Text="Club-wide compliance" Style="{StaticResource H1}"
+                        <Label Text="{loc:Translate Stats_ClubWideCompliance}" Style="{StaticResource H1}"
                                TextColor="{StaticResource Wine}" />
-                        <Label Text="These cards summarise all active fencers — not just the selected one."
+                        <Label Text="{loc:Translate Stats_ComplianceSubtitle}"
                                Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
 
                     <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoggedInInstructor}">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="GDPR consent" Style="{StaticResource H2}" />
-                                <Label Grid.Column="1" Text="✓ OK"
+                                <Label Grid.Column="0" Text="{loc:Translate Stats_GdprConsent}" Style="{StaticResource H2}" />
+                                <Label Grid.Column="1" Text="{loc:Translate Stats_Ok}"
                                        IsVisible="{Binding AllGdprOk}"
                                        TextColor="#1F8A2E" FontAttributes="Bold" VerticalOptions="Center" />
                             </Grid>
@@ -183,8 +184,8 @@
                     <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoggedInInstructor}">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Liability statement" Style="{StaticResource H2}" />
-                                <Label Grid.Column="1" Text="✓ OK"
+                                <Label Grid.Column="0" Text="{loc:Translate Stats_LiabilityStatement}" Style="{StaticResource H2}" />
+                                <Label Grid.Column="1" Text="{loc:Translate Stats_Ok}"
                                        IsVisible="{Binding AllLiabilityOk}"
                                        TextColor="#1F8A2E" FontAttributes="Bold" VerticalOptions="Center" />
                             </Grid>
@@ -213,7 +214,7 @@
             <ActivityIndicator IsRunning="{Binding IsLoading}"
                                Color="{StaticResource Wine}"
                                WidthRequest="48" HeightRequest="48" />
-            <Label Text="Loading..." TextColor="{StaticResource Wine}" FontAttributes="Bold" />
+            <Label Text="{loc:Translate Common_Loading}" TextColor="{StaticResource Wine}" FontAttributes="Bold" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -1,4 +1,5 @@
 using JustAnotherHemaClub.Models;
+using JustAnotherHemaClub.Services;
 
 namespace JustAnotherHemaClub.ViewModels;
 
@@ -20,6 +21,7 @@ public sealed class PaymentRequestRow
     public string FencerId => Request.FencerId;
     public string AmountText => $"{Request.Amount:N0} Ft";
     public string PeriodText => $"{Request.Year}-{Request.Month:00}";
+    public string ForPeriodText => string.Format(Translations.T("Home_For"), PeriodText);
     public bool HasNote => !string.IsNullOrWhiteSpace(Request.Note);
     public string StatusText => Request.Status.ToString();
 }

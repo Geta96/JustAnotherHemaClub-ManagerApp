@@ -10,6 +10,7 @@ public partial class ProfileViewModel : ObservableObject
     private readonly AuthService _auth;
     private readonly IGoogleSheetsService _sheets;
     private readonly INotificationSettings? _notifications;
+    private readonly ILanguageService? _language;
 
     // Guards the auto-save hooks below from firing while LoadAsync is
     // populating the bound properties (each setter would otherwise trigger an
@@ -28,6 +29,34 @@ public partial class ProfileViewModel : ObservableObject
     [ObservableProperty] private string hemaRatingsId = "";
     public string HemaRatingsBaseUrl => Fencer.HemaRatingsBaseUrl;
     public bool HasSavedHemaRatingsLink => _auth.CurrentFencer?.HasHemaRatingsProfile ?? false;
+
+    // --- Language picker (Settings card) ---
+    public List<string> AvailableLanguages { get; } = new()
+    {
+        AppLanguage.English.DisplayName(),
+        AppLanguage.Hungarian.DisplayName(),
+    };
+
+    private string _selectedLanguage = AppLanguage.English.DisplayName();
+    public string SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            if (SetProperty(ref _selectedLanguage, value) && _isLoaded)
+                _ = SaveLanguageAsync(value);
+        }
+    }
+
+    private async Task SaveLanguageAsync(string displayName)
+    {
+        if (_language is null) return;
+        var language = displayName == AppLanguage.Hungarian.DisplayName()
+            ? AppLanguage.Hungarian
+            : AppLanguage.English;
+        await _language.SetAsync(language);
+        StatusMessage = Translations.T("Profile_Saved");
+    }
 
     private bool _instructorNotificationsEnabled = true;
     public bool InstructorNotificationsEnabled
@@ -87,11 +116,15 @@ public partial class ProfileViewModel : ObservableObject
     public ProfileViewModel(
         AuthService auth,
         IGoogleSheetsService sheets,
-        INotificationSettings? notifications = null)
+        INotificationSettings? notifications = null,
+        ILanguageService? language = null)
     {
         _auth = auth;
         _sheets = sheets;
         _notifications = notifications;
+        _language = language;
+        if (_language is not null)
+            _selectedLanguage = _language.Current.DisplayName();
     }
 
     [RelayCommand]
@@ -104,8 +137,8 @@ public partial class ProfileViewModel : ObservableObject
         var f = _auth.CurrentFencer;
         if (f is null)
         {
-            Name = IsGuest ? "Guest" : "";
-            Username = IsGuest ? "guest" : "";
+            Name = IsGuest ? Translations.T("Profile_GuestName") : "";
+            Username = IsGuest ? Translations.T("Profile_GuestUsername") : "";
             Email = "";
             IsStudent = false;
             IsInstructor = false;
@@ -132,6 +165,9 @@ public partial class ProfileViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsLoggedInFencer));
         OnPropertyChanged(nameof(HasSavedHemaRatingsLink));
+        if (_language is not null)
+            _selectedLanguage = _language.Current.DisplayName();
+        OnPropertyChanged(nameof(SelectedLanguage));
         // Only now start reacting to further (user-driven) property changes.
         _isLoaded = true;
         return Task.CompletedTask;
@@ -177,11 +213,11 @@ public partial class ProfileViewModel : ObservableObject
         {
             apply(f);
             await _sheets.UpsertFencerAsync(f);
-            StatusMessage = "Saved.";
+            StatusMessage = Translations.T("Profile_Saved");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Save failed: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("Profile_SaveFailed"), ex.Message);
         }
     }
 
@@ -191,7 +227,7 @@ public partial class ProfileViewModel : ObservableObject
         var f = _auth.CurrentFencer;
         if (f is null)
         {
-            StatusMessage = "You need to be logged in to save your profile.";
+            StatusMessage = Translations.T("Profile_NeedLoginToSave");
             return;
         }
 
@@ -199,11 +235,11 @@ public partial class ProfileViewModel : ObservableObject
         {
             f.Name = (Name ?? "").Trim();
             await _sheets.UpsertFencerAsync(f);
-            StatusMessage = "Name saved.";
+            StatusMessage = Translations.T("Profile_NameSaved");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Save failed: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("Profile_SaveFailed"), ex.Message);
         }
     }
 
@@ -219,7 +255,7 @@ public partial class ProfileViewModel : ObservableObject
         var f = _auth.CurrentFencer;
         if (f is null)
         {
-            StatusMessage = "You need to be logged in to save your profile.";
+            StatusMessage = Translations.T("Profile_NeedLoginToSave");
             return;
         }
 
@@ -232,11 +268,11 @@ public partial class ProfileViewModel : ObservableObject
             HemaRatingsId = f.HemaRatingsId ?? "";
             await _sheets.UpsertFencerAsync(f);
             OnPropertyChanged(nameof(HasSavedHemaRatingsLink));
-            StatusMessage = "Saved.";
+            StatusMessage = Translations.T("Profile_Saved");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Save failed: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("Profile_SaveFailed"), ex.Message);
         }
     }
 
@@ -253,11 +289,11 @@ public partial class ProfileViewModel : ObservableObject
             _notifications.SetEnabled(f.Id, NotificationsEnabled);
             if (f.IsInstructor)
                 _notifications.SetInstructorEnabled(f.Id, InstructorNotificationsEnabled);
-            StatusMessage = "Saved.";
+            StatusMessage = Translations.T("Profile_Saved");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Save failed: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("Profile_SaveFailed"), ex.Message);
         }
     }
 }

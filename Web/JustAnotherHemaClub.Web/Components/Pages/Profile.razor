@@ -5,23 +5,24 @@
 @inject IGoogleSheetsService Sheets
 @inject AuthService Auth
 @inject UserSession Session
+@inject ILanguageService Language
 
 <PageTitle>My Profile — JAHC Manager</PageTitle>
 
-<h1 class="page-title">My Profile</h1>
+<h1 class="page-title">@T("Profile_Title")</h1>
 
 @if (Auth.IsGuest)
 {
     <section class="card">
-        <h2 class="card-title">You are browsing as a guest</h2>
-        <p class="muted">Log in to view and edit your fencer profile.</p>
+        <h2 class="card-title">@T("Profile_GuestTitle")</h2>
+        <p class="muted">@T("Profile_GuestNote")</p>
     </section>
 }
 else if (_fencer is { } f)
 {
     @if (Saved == "main")
     {
-        <section class="card"><p class="pay-ok">&#10003; Saved.</p></section>
+        <section class="card"><p class="pay-ok">&#10003; @T("Profile_Saved")</p></section>
     }
     @if (!string.IsNullOrEmpty(Error))
     {
@@ -30,50 +31,50 @@ else if (_fencer is { } f)
 
     @* ---- Read-only identity card ---- *@
     <section class="card">
-        <h2 class="card-title">Account</h2>
-        <div class="kv"><span class="k">Full name</span><span class="v">@f.Name</span></div>
-        <div class="kv"><span class="k">Username</span><span class="v">@@@f.Username</span></div>
-        <div class="kv"><span class="k">Email</span><span class="v">@f.Email</span></div>
+        <h2 class="card-title">@T("Profile_Account")</h2>
+        <div class="kv"><span class="k">@T("Profile_FullName")</span><span class="v">@f.Name</span></div>
+        <div class="kv"><span class="k">@T("Profile_Username")</span><span class="v">@@@f.Username</span></div>
+        <div class="kv"><span class="k">@T("Profile_Email")</span><span class="v">@f.Email</span></div>
 
         <div class="chip-row" style="padding-left:0;">
             @if (f.Active)
             {
-                <span class="chip chip-green">Active</span>
+                <span class="chip chip-green">@T("Profile_Active")</span>
             }
             @if (f.IsStudent)
             {
-                <span class="chip chip-slate">Student · 60%</span>
+                <span class="chip chip-slate">@T("Profile_StudentPercent")</span>
             }
             @if (f.IsInstructor)
             {
-                <span class="chip chip-wine">Instructor</span>
+                <span class="chip chip-wine">@T("Profile_Instructor")</span>
             }
         </div>
 
         <div class="organiser-input-row" style="margin-top:12px;">
             <a class="hema-btn @(string.IsNullOrWhiteSpace(f.HemaRatingsId) ? "disabled" : "")"
-               href="@(f.HemaRatingsUrl ?? "#")" target="_blank" rel="noopener">Open HEMA Ratings profile</a>
+               href="@(f.HemaRatingsUrl ?? "#")" target="_blank" rel="noopener">@T("Profile_OpenHemaRatings")</a>
         </div>
     </section>
 
     @* ---- Statements: each checkbox auto-submits its own form on change. ---- *@
     <details class="card month-card" open>
         <summary class="month-summary">
-            <span class="card-title" style="margin:0;">Statements</span>
+            <span class="card-title" style="margin:0;">@T("Profile_Statements")</span>
         </summary>
         <div class="stack-form">
             <form method="post" action="/profile/field">
                 <input type="hidden" name="field" value="gdpr" />
                 <label class="attendee-check">
                     <input type="checkbox" name="value" checked="@f.GdprAccepted" onchange="this.form.submit()" />
-                    <span>I have read and agree to the GDPR statement.</span>
+                    <span>@T("Profile_GdprLabel")</span>
                 </label>
             </form>
             <form method="post" action="/profile/field">
                 <input type="hidden" name="field" value="liability" />
                 <label class="attendee-check">
                     <input type="checkbox" name="value" checked="@f.LiabilityAccepted" onchange="this.form.submit()" />
-                    <span>I have read and agree to the liability statement.</span>
+                    <span>@T("Profile_LiabilityLabel")</span>
                 </label>
             </form>
         </div>
@@ -82,29 +83,29 @@ else if (_fencer is { } f)
     @* ---- Settings ---- *@
     <details class="card month-card" open>
         <summary class="month-summary">
-            <span class="card-title" style="margin:0;">Settings</span>
+            <span class="card-title" style="margin:0;">@T("Profile_Settings")</span>
         </summary>
         <div class="stack-form">
-            <span class="field-label">User settings</span>
+            <span class="field-label">@T("Profile_UserSettings")</span>
 
-            <label>Full name</label>
+            <label>@T("Profile_FullName")</label>
             <form method="post" action="/profile/field" class="organiser-input-row">
                 <input type="hidden" name="field" value="name" />
                 <input type="text" name="value" value="@f.Name" />
-                <button type="submit" class="attend-btn">Save</button>
+                <button type="submit" class="attend-btn">@T("Common_Save")</button>
             </form>
 
             <form method="post" action="/profile/field">
                 <input type="hidden" name="field" value="student" />
                 <label class="attendee-check">
                     <input type="checkbox" name="value" checked="@f.IsStudent" onchange="this.form.submit()" />
-                    <span>I am a student (pays 60% of every fee).</span>
+                    <span>@T("Profile_StudentLabel")</span>
                 </label>
             </form>
 
-            <span class="field-label" style="margin-top:12px;">HEMA Ratings profile</span>
+            <span class="field-label" style="margin-top:12px;">@T("Profile_HemaRatingsProfile")</span>
             <p class="muted" style="margin:0 0 6px;font-size:13px;">
-                Paste your HEMA Ratings fighter id.
+                @T("Profile_HemaRatingsNote")
             </p>
             <form method="post" action="/profile/field" class="organiser-input-row">
                 <input type="hidden" name="field" value="hema" />
@@ -113,11 +114,11 @@ else if (_fencer is { } f)
                     <input type="text" name="value" inputmode="numeric" placeholder="0000"
                            value="@(f.HemaRatingsId ?? "")" style="flex:1;min-width:0;" />
                 </div>
-                <button type="submit" class="attend-btn">Save</button>
+                <button type="submit" class="attend-btn">@T("Common_Save")</button>
             </form>
             @if (Saved == "hema")
             {
-                <p class="pay-ok" style="margin:4px 0 0;">&#10003; Saved.</p>
+                <p class="pay-ok" style="margin:4px 0 0;">&#10003; @T("Profile_Saved")</p>
             }
             @if (!string.IsNullOrEmpty(HemaError))
             {
@@ -128,10 +129,12 @@ else if (_fencer is { } f)
 }
 else
 {
-    <section class="card"><p class="muted">Not signed in.</p></section>
+    <section class="card"><p class="muted">@T("Profile_NotSignedIn")</p></section>
 }
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "hemaError")] public string? HemaError { get; set; }

@@ -53,6 +53,9 @@ builder.Services.AddScoped<IDialogService, WebDialogService>();
 
 builder.Services.AddScoped<UserSession>();
 
+// Language selection (header toggle); cookie-backed so it works for guests too.
+builder.Services.AddScoped<ILanguageService, WebLanguageService>();
+
 builder.Services.AddSingleton<TournamentAccessRegistry>();
 
 // Backing store for per-account login lockout counters (web-only; keeps the
@@ -114,6 +117,14 @@ var app = builder.Build();
 // Must run before UseHttpsRedirection / auth so downstream middleware sees the
 // real client scheme + host forwarded by Cloudflare / Azure.
 app.UseForwardedHeaders();
+
+// Apply the language cookie (set by /language/set below) to CultureInfo for
+// this request, so any resource-based localization picks it up automatically.
+var supportedCultures = new[] { "en", "hu" };
+app.UseRequestLocalization(new Microsoft.AspNetCore.Builder.RequestLocalizationOptions()
+    .SetDefaultCulture("en")
+    .AddSupportedCultures(supportedCultures)
+    .AddSupportedUICultures(supportedCultures));
 
 if (!app.Environment.IsDevelopment())
 {
@@ -182,6 +193,23 @@ app.MapPost("/auth/logout", async (HttpContext http, AuthService auth) =>
     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Redirect("/login");
 }).DisableAntiforgery();
+
+// --- Language selection: sets the language cookie and redirects back ---
+app.MapPost("/language/set", async (
+    HttpContext http,
+    ILanguageService language,
+    [Microsoft.AspNetCore.Mvc.FromForm] string? culture,
+    [Microsoft.AspNetCore.Mvc.FromForm] string? returnUrl) =>
+{
+    var lang = AppLanguageExtensions.FromCultureCode(culture);
+    await language.SetAsync(lang);
+
+    var target = !string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith('/')
+        ? returnUrl
+        : "/";
+    return Results.Redirect(target);
+}).DisableAntiforgery();
+
 
 // --- Register: self-service signup for new accounts (fencers only) ---
 // Redirects to /login on success, or back to /register?error=... inline.
@@ -1645,7 +1673,7 @@ app.MapPost("/finance/request/review", async (
         fresh.Status = PaymentRequestStatus.Accepted;
     }
     else
-    {
+ {
         fresh.Status = PaymentRequestStatus.Rejected;
     }
 

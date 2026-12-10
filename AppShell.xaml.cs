@@ -63,7 +63,7 @@ public partial class AppShell : Shell
 
         if (!isOnHome)
         {
-            _ = Shell.Current.GoToAsync("//home");
+            _ = Shell.Current?.GoToAsync("//home");
             return true; // handled — don't exit, don't pop
         }
 

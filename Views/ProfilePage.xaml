@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.ProfilePage"
              x:DataType="vm:ProfileViewModel"
              Title="My Profile">
@@ -11,9 +12,9 @@
             <!-- Guest banner -->
             <Border Style="{StaticResource Card}" IsVisible="{Binding IsGuest}">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="You are browsing as a guest"
+                    <Label Text="{loc:Translate Profile_GuestTitle}"
                            Style="{StaticResource H2}" />
-                    <Label Text="Log in to view and edit your fencer profile."
+                    <Label Text="{loc:Translate Profile_GuestNote}"
                            Style="{StaticResource Caption}" />
                 </VerticalStackLayout>
             </Border>
@@ -27,18 +28,18 @@
             <!-- Read-only identity card -->
             <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoggedInFencer}">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="Account" Style="{StaticResource H2}" />
+                    <Label Text="{loc:Translate Profile_Account}" Style="{StaticResource H2}" />
 
-                    <Label Text="Full name" Style="{StaticResource Caption}" />
+                    <Label Text="{loc:Translate Profile_FullName}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding Name}" FontAttributes="Bold" />
 
-                    <Label Text="Username" Style="{StaticResource Caption}" />
+                    <Label Text="{loc:Translate Profile_Username}" Style="{StaticResource Caption}" />
                     <HorizontalStackLayout Spacing="0">
                         <Label Text="@" FontAttributes="Bold" />
                         <Label Text="{Binding Username}" FontAttributes="Bold" />
                     </HorizontalStackLayout>
 
-                    <Label Text="Email" Style="{StaticResource Caption}" />
+                    <Label Text="{loc:Translate Profile_Email}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding Email}" FontAttributes="Bold" />
 
                     <HorizontalStackLayout Spacing="8" Padding="0,8,0,0">
@@ -46,26 +47,26 @@
                                 StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                 Padding="10,4"
                                 IsVisible="{Binding IsActive}">
-                            <Label Text="Active" TextColor="White"
+                            <Label Text="{loc:Translate Profile_Active}" TextColor="White"
                                    FontSize="12" FontAttributes="Bold" />
                         </Border>
                         <Border BackgroundColor="{StaticResource Slate}"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                 Padding="10,4"
                                 IsVisible="{Binding IsStudent}">
-                            <Label Text="Student · 60%" TextColor="White"
+                            <Label Text="{loc:Translate Profile_StudentPercent}" TextColor="White"
                                    FontSize="12" FontAttributes="Bold" />
                         </Border>
                         <Border BackgroundColor="{StaticResource Wine}"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                 Padding="10,4"
                                 IsVisible="{Binding IsInstructor}">
-                            <Label Text="Instructor" TextColor="White"
+                            <Label Text="{loc:Translate Profile_Instructor}" TextColor="White"
                                    FontSize="12" FontAttributes="Bold" />
                         </Border>
                     </HorizontalStackLayout>
 
-                    <Button Text="Open HEMA Ratings profile"
+                    <Button Text="{loc:Translate Profile_OpenHemaRatings}"
                             Margin="0,8,0,0"
                             BackgroundColor="{StaticResource HemaRatingsBg}"
                             TextColor="{StaticResource HemaRatingsText}"
@@ -87,7 +88,7 @@
                                FontSize="20" FontAttributes="Bold"
                                TextColor="{StaticResource Wine}"
                                VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="Statements" Style="{StaticResource H2}"
+                        <Label Grid.Column="1" Text="{loc:Translate Profile_Statements}" Style="{StaticResource H2}"
                                VerticalOptions="Center" />
                     </Grid>
 
@@ -100,8 +101,8 @@
                                      LineBreakMode="WordWrap">
                                 <Label.FormattedText>
                                     <FormattedString>
-                                        <Span Text="I have read and agree to the " />
-                                        <Span Text="GDPR statement"
+                                        <Span Text="{loc:Translate Profile_GdprLabelPrefix}" />
+                                        <Span Text="{loc:Translate Profile_GdprLabelLink}"
                                               TextColor="{StaticResource Wine}"
                                               TextDecorations="Underline"
                                               FontAttributes="Bold">
@@ -121,8 +122,8 @@
                                      LineBreakMode="WordWrap">
                                 <Label.FormattedText>
                                     <FormattedString>
-                                        <Span Text="I have read and agree to the " />
-                                        <Span Text="liability statement"
+                                        <Span Text="{loc:Translate Profile_LiabilityLabelPrefix}" />
+                                        <Span Text="{loc:Translate Profile_LiabilityLabelLink}"
                                               TextColor="{StaticResource Wine}"
                                               TextDecorations="Underline"
                                               FontAttributes="Bold">
@@ -153,7 +154,7 @@
                                FontSize="20" FontAttributes="Bold"
                                TextColor="{StaticResource Wine}"
                                VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="Settings" Style="{StaticResource H2}"
+                        <Label Grid.Column="1" Text="{loc:Translate Profile_Settings}" Style="{StaticResource H2}"
                                VerticalOptions="Center" />
                     </Grid>
 
@@ -161,25 +162,25 @@
                         <BoxView HeightRequest="1" Color="{StaticResource Muted}" Opacity="0.3" Margin="0,2" />
 
                         <!-- User settings -->
-                        <Label Text="User settings" Style="{StaticResource Caption}" FontAttributes="Bold" />
+                        <Label Text="{loc:Translate Profile_UserSettings}" Style="{StaticResource Caption}" FontAttributes="Bold" />
 
-                        <Label Text="Full name" Style="{StaticResource Caption}" />
+                        <Label Text="{loc:Translate Profile_FullName}" Style="{StaticResource Caption}" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <Entry Grid.Column="0" Placeholder="Full name" Text="{Binding Name}" />
-                            <Button Grid.Column="1" Text="Save" Command="{Binding SaveNameCommand}" />
+                            <Entry Grid.Column="0" Placeholder="{loc:Translate Profile_FullName}" Text="{Binding Name}" />
+                            <Button Grid.Column="1" Text="{loc:Translate Common_Save}" Command="{Binding SaveNameCommand}" />
                         </Grid>
 
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <CheckBox Grid.Column="0" IsChecked="{Binding IsStudent}" />
                             <Label   Grid.Column="1" VerticalOptions="Center"
-                                     Text="I am a student (pays 60% of every fee)." />
+                                     Text="{loc:Translate Profile_StudentLabel}" />
                         </Grid>
 
                         <BoxView HeightRequest="1" Color="{StaticResource Muted}" Opacity="0.3" Margin="0,4" />
 
                         <!-- HEMA Ratings profile link -->
-                        <Label Text="HEMA Ratings profile" Style="{StaticResource Caption}" FontAttributes="Bold" />
-                        <Label Text="Paste your HEMA Ratings fighter id."
+                        <Label Text="{loc:Translate Profile_HemaRatingsProfile}" Style="{StaticResource Caption}" FontAttributes="Bold" />
+                        <Label Text="{loc:Translate Profile_HemaRatingsNote}"
                                Style="{StaticResource Caption}" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                             <Label Grid.Column="0" Text="hemaratings.com/fighters/details/"
@@ -187,25 +188,30 @@
                                    TextColor="{StaticResource Muted}" />
                             <Entry Grid.Column="1" Placeholder="0000" Keyboard="Numeric"
                                    Text="{Binding HemaRatingsId}" />
-                            <Button Grid.Column="2" Text="Save"
+                            <Button Grid.Column="2" Text="{loc:Translate Common_Save}"
                                     Command="{Binding SaveHemaRatingsCommand}" />
                         </Grid>
 
                         <BoxView HeightRequest="1" Color="{StaticResource Muted}" Opacity="0.3" Margin="0,4" />
 
                         <!-- App settings -->
-                        <Label Text="App settings" Style="{StaticResource Caption}" FontAttributes="Bold" />
+                        <Label Text="{loc:Translate Profile_AppSettings}" Style="{StaticResource Caption}" FontAttributes="Bold" />
+
+                        <Label Text="{loc:Translate Profile_Language}" Style="{StaticResource Caption}" />
+                        <Picker ItemsSource="{Binding AvailableLanguages}"
+                                SelectedItem="{Binding SelectedLanguage}" />
+
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <CheckBox Grid.Column="0" IsChecked="{Binding NotificationsEnabled}" />
                             <Label   Grid.Column="1" VerticalOptions="Center"
-                                     Text="Enable normal notifications" />
+                                     Text="{loc:Translate Profile_EnableNotifications}" />
                         </Grid>
 
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8"
                               IsVisible="{Binding IsInstructor}">
                             <CheckBox Grid.Column="0" IsChecked="{Binding InstructorNotificationsEnabled}" />
                             <Label   Grid.Column="1" VerticalOptions="Center"
-                                     Text="Enable instructor notifications" />
+                                     Text="{loc:Translate Profile_EnableInstructorNotifications}" />
                         </Grid>
                     </VerticalStackLayout>
                 </VerticalStackLayout>

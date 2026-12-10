@@ -215,12 +215,12 @@ public partial class FencersViewModel : ObservableObject
                 if (idx >= 0) Fencers[idx] = fresh;
 
                 ResetMessage = approve
-                    ? $"Password reset approved for {fresh.DisplayName}."
-                    : $"Password reset rejected for {fresh.DisplayName}.";
+                    ? string.Format(Translations.T("Fencers_PasswordResetApprovedFor"), fresh.DisplayName)
+                    : string.Format(Translations.T("Fencers_PasswordResetRejectedFor"), fresh.DisplayName);
             }
             else
             {
-                ResetMessage = "This request was already handled.";
+                ResetMessage = Translations.T("Fencers_RequestAlreadyHandled");
             }
 
             PendingResets.Remove(row);
@@ -228,7 +228,7 @@ public partial class FencersViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ResetMessage = $"Couldn't update the request: {ex.Message}";
+            ResetMessage = string.Format(Translations.T("Fencers_CouldntUpdateRequest"), ex.Message);
         }
     }
 
@@ -294,10 +294,10 @@ public partial class FencersViewModel : ObservableObject
             FencerDuesLedger.DuesStatus.Overpaid =>
                 (DuesCalculator.DescribeOverpayment(s.ThisMonthEffectivePaid, s.FinalCredit, isStudent, currentRules), true, false, false),
             FencerDuesLedger.DuesStatus.DueThisMonth =>
-                ($"Due {s.ThisMonthOutstanding:N0} Ft by the end of this month", false, true, false),
+                (string.Format(Translations.T("Fencers_DueThisMonthByEnd"), s.ThisMonthOutstanding.ToString("N0")), false, true, false),
             FencerDuesLedger.DuesStatus.DueWithArrears =>
-                ($"Due {s.TotalOutstanding:N0} Ft", false, false, true),
-            _ => ("All payed up", true, false, false),
+                (string.Format(Translations.T("Fencers_Due"), s.TotalOutstanding.ToString("N0")), false, false, true),
+            _ => (Translations.T("Fencers_AllPaidUp"), true, false, false),
         };
 
     private FencerDetailsVm BuildDetails(Fencer fencer, int sessionsThisMonth, FencerDuesLedger.DuesSummary summary)
@@ -326,7 +326,7 @@ public partial class FencersViewModel : ObservableObject
             .ToList();
 
         string activeMonthsText = perMonth.Count == 0
-            ? "—"
+            ? Translations.T("Dues_NoTier")
             : string.Join("; ",
                 perMonth
                     .OrderByDescending(x => x.Year).ThenByDescending(x => x.Month)
@@ -340,20 +340,20 @@ public partial class FencersViewModel : ObservableObject
         string mostAttendanceText;
         if (perMonth.Count == 0)
         {
-            averageAttendanceText = "—";
-            mostAttendanceText = "—";
+            averageAttendanceText = Translations.T("Dues_NoTier");
+            mostAttendanceText = Translations.T("Dues_NoTier");
         }
         else
         {
             // Compact stat-sheet format: "1.5 avg · 2 mo"
             var avg = perMonth.Average(x => x.Count);
-            averageAttendanceText = $"{avg:0.0} avg · {perMonth.Count} mo";
+            averageAttendanceText = string.Format(Translations.T("Fencers_AvgMo"), avg, perMonth.Count);
 
             // Compact "most" format: "2 in Jun 2026"
             var top = perMonth.OrderByDescending(x => x.Count).First();
             var topLabel = new DateTime(top.Year, top.Month, 1)
                 .ToString("MMM yyyy", CultureInfo.InvariantCulture);
-            mostAttendanceText = $"{top.Count} in {topLabel}";
+            mostAttendanceText = string.Format(Translations.T("Fencers_InMonth"), top.Count, topLabel);
         }
 
         // 1 on 1 lessons (only counts accepted lessons; pending/rejected don't count).

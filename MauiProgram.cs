@@ -40,6 +40,9 @@ public static class MauiProgram
             new AuthService(sp, sp.GetRequiredService<ICredentialStore>()));
         builder.Services.AddSingleton<IBiometricService, BiometricService>();
 
+        // Language selection (Profile/Settings picker)
+        builder.Services.AddSingleton<ILanguageService, MauiLanguageService>();
+
         // ViewModels
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();
@@ -109,6 +112,12 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+
+        // Wire the XAML "Translate" markup extension to live-update whenever
+        // the user switches language (see TranslateExtension.cs).
+        LocalizationResourceManager.Instance.Init(app.Services.GetRequiredService<ILanguageService>());
+
+        return app;
     }
 }

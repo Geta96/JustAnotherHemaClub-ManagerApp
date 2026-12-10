@@ -3,6 +3,7 @@ using Android.Content;
 using Android.OS;
 using AndroidX.Core.App;
 using JustAnotherHemaClub.Services;
+using System.Runtime.Versioning;
 
 namespace JustAnotherHemaClub.Platforms.Android;
 
@@ -18,8 +19,7 @@ public sealed class AndroidNotificationService : INotificationService
 
         if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
         {
-            var channel = new NotificationChannel(ChannelId, "JAHC Notifications", NotificationImportance.Default);
-            manager.CreateNotificationChannel(channel);
+            CreateChannel(manager);
         }
 
         var intent = new Intent(context, typeof(MainActivity));
@@ -40,5 +40,12 @@ public sealed class AndroidNotificationService : INotificationService
             .SetPriority(NotificationCompat.PriorityDefault);
 
         manager.Notify(id, builder.Build());
+    }
+
+    [SupportedOSPlatform("android26.0")]
+    private void CreateChannel(NotificationManager manager)
+    {
+        var channel = new NotificationChannel(ChannelId, "JAHC Notifications", NotificationImportance.Default);
+        manager.CreateNotificationChannel(channel);
     }
 }

@@ -137,6 +137,9 @@ public partial class FencerDueRow : ObservableObject
     public bool IsNotPaid     => !IsPaid;
     public bool IsExactlyPaid => IsPaid && !IsOverpaid;
 
+    /// <summary>Localized "Owes X Ft" text for the compact Home payment-status badge.</summary>
+    public string OwesAmountText => string.Format(Translations.T("Home_OwesAmount"), AmountDue);
+
     /// <summary>
     /// Human-friendly description of the forward credit shown on the "overpaid"
     /// badge, e.g. "Payed for the month" or "Payed for 4 more sessions". Falls
@@ -168,11 +171,14 @@ public partial class FencerDueRow : ObservableObject
     {
         get
         {
-            var student = Fencer.IsStudent ? " \u00B7 student" : "";
+            var student = Fencer.IsStudent ? $" \u00B7 {Translations.T("Finance_Student")}" : "";
 
-            if (SessionsAttended == 0) return "No sessions";
+            if (SessionsAttended == 0) return Translations.T("Finance_NoSessions");
 
-            var sessionsText = $"{SessionsAttended} session{(SessionsAttended == 1 ? "" : "s")}";
+            var sessionWord = Translations.T("Finance_Session");
+            var sessionsText = $"{SessionsAttended} {sessionWord}{(SessionsAttended == 1 ? "" : "s")}";
+
+
 
             // Overpayment wins over the "Paid"/"Upgrade" branches — the badge
             // mirrors the friendly "Payed for …" wording.
@@ -180,12 +186,12 @@ public partial class FencerDueRow : ObservableObject
                 return $"{sessionsText} \u00B7 {TierLabel} \u00B7 {LowerFirst(OverpaymentText)}{student}";
 
             if (IsUpgrade)
-                return $"{sessionsText} \u00B7 {TierLabel} \u00B7 paid {AlreadyPaid:N0}, +{AmountDue:N0} Ft due{student}";
+                return $"{sessionsText} \u00B7 {TierLabel} \u00B7 {string.Format(Translations.T("Finance_PaidDue"), AlreadyPaid.ToString("N0"), AmountDue.ToString("N0"))}{student}";
 
             if (IsPaid)
                 return AlreadyPaid > 0
-                    ? $"{sessionsText} \u00B7 {TierLabel} \u00B7 paid {AlreadyPaid:N0} Ft \u2713{student}"
-                    : $"{sessionsText} \u00B7 {TierLabel} \u00B7 covered by credit \u2713{student}";
+                    ? $"{sessionsText} \u00B7 {TierLabel} \u00B7 {string.Format(Translations.T("Finance_PaidAmount"), AlreadyPaid.ToString("N0"))} \u2713{student}"
+                    : $"{sessionsText} \u00B7 {TierLabel} \u00B7 {Translations.T("Finance_CoveredByCredit")} \u2713{student}";
 
             // Fresh bill — outstanding is the post-credit amount.
             return $"{sessionsText} \u00B7 {TierLabel} \u00B7 {AmountDue:N0} Ft{student}";
@@ -243,6 +249,7 @@ public partial class FencerDueRow : ObservableObject
         OnPropertyChanged(nameof(OverpaymentPrimary));
         OnPropertyChanged(nameof(OverpaymentOverpay));
         OnPropertyChanged(nameof(HasOverpaymentOverpay));
+        OnPropertyChanged(nameof(OwesAmountText));
     }
 
     partial void OnSessionsAttendedChanged(int value)  => RaiseSummary();

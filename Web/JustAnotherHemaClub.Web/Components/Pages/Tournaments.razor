@@ -7,10 +7,11 @@
 @inject AuthService Auth
 @inject UserSession Session
 @inject TournamentAccessRegistry Access
+@inject ILanguageService Language
 
-<PageTitle>Tournaments · JAHC Manager</PageTitle>
+<PageTitle>Tournaments — JAHC Manager</PageTitle>
 
-<h1 class="page-title">Tournaments</h1>
+<h1 class="page-title">@T("Tournaments_Title")</h1>
 
 @if (!string.IsNullOrEmpty(_error))
 {
@@ -18,24 +19,24 @@
 }
 
 <section class="card">
-    <h2 class="card-title">Create a tournament</h2>
+    <h2 class="card-title">@T("Tournaments_Create")</h2>
     <form method="post" action="/tournaments/create" class="stack-form">
-        <label>Name <input type="text" name="name" required /></label>
-        <label>Organiser password <input type="text" name="password" required /></label>
-        <button class="attend-btn" type="submit">Create</button>
+        <label>@T("Tournaments_Name") <input type="text" name="name" required /></label>
+        <label>@T("Tournaments_OrganiserPassword") <input type="text" name="password" required /></label>
+        <button class="attend-btn" type="submit">@T("Tournaments_CreateBtn")</button>
     </form>
 </section>
 
 <section class="card">
-    <h2 class="card-title">All tournaments</h2>
+    <h2 class="card-title">@T("Tournaments_All")</h2>
 
     @if (_loading)
     {
-        <p class="muted">Loading…</p>
+        <p class="muted">@T("Tournaments_Loading")</p>
     }
     else if (_tournaments.Count == 0)
     {
-        <p class="muted">No tournaments yet.</p>
+        <p class="muted">@T("Tournaments_NoTournaments")</p>
     }
     else
     {
@@ -49,26 +50,26 @@
                                 <span class="day">@t.Name</span>
                                 <span class="pill @StatePill(t.State)">@StateLabel(t.State)</span>
                             </div>
-                            <span class="topic">@t.Fencers.Count fencers · @t.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+                            <span class="topic">@string.Format(T("Tournaments_FencersCount"), t.Fencers.Count, t.CreatedAt.ToLocalTime().ToString("dd MMM yyyy"))
                                 @if (Access.IsOrganiser(_meId, t.Id))
                                 {
-                                    <strong class="wine"> · Organiser</strong>
+                                    <strong class="wine"> · @T("Tournaments_Organiser")</strong>
                                 }
                             </span>
                         </div>
                         <div class="due-status">
-                            <a class="attend-btn open-btn" href="/tournaments/@t.Id">Open</a>
+                            <a class="attend-btn open-btn" href="/tournaments/@t.Id">@T("Tournaments_Open")</a>
                         </div>
                     </div>
 
                     @if (Access.IsOrganiser(_meId, t.Id))
                     {
                         <details class="attendee-editor">
-                            <summary>Danger zone</summary>
+                            <summary>@T("Tournaments_DangerZone")</summary>
                             <form method="post" action="/tournaments/delete" class="stack-form"
-                                  onsubmit="return confirm('Delete this tournament and all its data?');">
+                                  onsubmit="return confirm('@T("Tournaments_ConfirmDelete")');">
                                 <input type="hidden" name="tournamentId" value="@t.Id" />
-                                <button class="danger-btn" type="submit">Delete tournament</button>
+                                <button class="danger-btn" type="submit">@T("Tournaments_DeleteTournament")</button>
                             </form>
                         </details>
                     }
@@ -79,6 +80,8 @@
 </section>
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "error")]
     private string? ErrorParam { get; set; }
 
@@ -101,14 +104,14 @@
         finally { _loading = false; }
     }
 
-    private static string StateLabel(TournamentState s) => s switch
+    private string StateLabel(TournamentState s) => s switch
     {
-        TournamentState.Setup => "Setup",
-        TournamentState.PoolsInProgress => "Pools in progress",
-        TournamentState.PoolsClosed => "Pools closed",
-        TournamentState.EliminationInProgress => "Elimination",
-        TournamentState.Finished => "Finished",
-        _ => "-"
+        TournamentState.Setup => T("Tournaments_State_Setup"),
+        TournamentState.PoolsInProgress => T("Tournaments_State_PoolsInProgress"),
+        TournamentState.PoolsClosed => T("Tournaments_State_PoolsClosed"),
+        TournamentState.EliminationInProgress => T("Tournaments_State_EliminationInProgress"),
+        TournamentState.Finished => T("Tournaments_State_Finished"),
+        _ => T("Tournaments_State_Unknown"),
     };
 
     private static string StatePill(TournamentState s) => s switch

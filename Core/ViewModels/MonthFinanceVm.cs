@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustAnotherHemaClub.Models;
+using JustAnotherHemaClub.Services;
 
 namespace JustAnotherHemaClub.ViewModels;
 
@@ -10,7 +11,8 @@ public partial class MonthFinanceVm : ObservableObject
 {
     public int Year { get; }
     public int Month { get; }
-    public string Title => new DateTime(Year, Month, 1).ToString("yyyy MMMM", CultureInfo.InvariantCulture);
+    public string Title => new DateTime(Year, Month, 1).ToString("yyyy MMMM",
+        Translations.CurrentLanguage == AppLanguage.Hungarian ? new CultureInfo("hu-HU") : CultureInfo.InvariantCulture);
 
     public ObservableCollection<FencerDueRow> Dues { get; } = new();
     public ObservableCollection<Expense> Expenses { get; } = new();
@@ -71,7 +73,7 @@ public partial class MonthFinanceVm : ObservableObject
     public decimal Balance        => TotalPaid + TotalIncomes - TotalExpenses;
 
     public string Summary =>
-        $"Dues {TotalDue:N0} \u00B7 Paid {TotalPaid:N0} \u00B7 Income {TotalIncomes:N0} \u00B7 Expenses {TotalExpenses:N0} \u00B7 Balance {Balance:N0}";
+        $"{Translations.T("Finance_Dues")} {TotalDue:N0} \u00B7 {Translations.T("Finance_Paid")} {TotalPaid:N0} \u00B7 {Translations.T("Finance_Income")} {TotalIncomes:N0} \u00B7 {Translations.T("Finance_Expenses")} {TotalExpenses:N0} \u00B7 {Translations.T("Finance_Balance")} {Balance:N0}";
 
     public void RaiseTotals()
     {

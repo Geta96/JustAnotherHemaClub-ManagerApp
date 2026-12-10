@@ -6,25 +6,26 @@
 @inject IGoogleSheetsService Sheets
 @inject AuthService Auth
 @inject UserSession Session
+@inject ILanguageService Language
 
-<PageTitle>Finance · JAHC Manager</PageTitle>
+<PageTitle>Finance — JAHC Manager</PageTitle>
 
-<h1 class="page-title">Finance</h1>
+<h1 class="page-title">@T("Finance_Title")</h1>
 
 @* Tab buttons: instructor-only. Members only ever see the Monthly view. *@
 @if (Auth.IsLoggedInInstructor)
 {
     <div class="tab-bar">
-        <a class="tab @(Tab == "monthly" ? "active" : "")" href="/finance?tab=monthly">Monthly</a>
-        <a class="tab @(Tab == "yearly" ? "active" : "")" href="/finance?tab=yearly">Yearly</a>
-        <a class="tab @(Tab == "alltime" ? "active" : "")" href="/finance?tab=alltime">All Time</a>
-        <a class="tab @(Tab == "prices" ? "active" : "")" href="/finance?tab=prices">Prices</a>
+        <a class="tab @(Tab == "monthly" ? "active" : "")" href="/finance?tab=monthly">@T("Finance_Tab_Monthly")</a>
+        <a class="tab @(Tab == "yearly" ? "active" : "")" href="/finance?tab=yearly">@T("Finance_Tab_Yearly")</a>
+        <a class="tab @(Tab == "alltime" ? "active" : "")" href="/finance?tab=alltime">@T("Finance_Tab_AllTime")</a>
+        <a class="tab @(Tab == "prices" ? "active" : "")" href="/finance?tab=prices">@T("Finance_Tab_Prices")</a>
     </div>
 }
 
 @if (_loading)
 {
-    <section class="card"><p class="muted">Loading…</p></section>
+    <section class="card"><p class="muted">@T("Finance_Loading")</p></section>
 }
 else
 {
@@ -41,38 +42,38 @@ else
         <section class="card">
             <h2 class="card-title">@_year</h2>
             <div class="stat-grid">
-                <div><div class="stat-cap">Income</div><div class="stat-val slate">@_yearIncome.ToString("N0")</div></div>
-                <div><div class="stat-cap">Expenses</div><div class="stat-val wine">@_yearExpenses.ToString("N0")</div></div>
-                <div><div class="stat-cap">Unpaid dues</div><div class="stat-val danger">@_yearUnpaid.ToString("N0")</div></div>
-                <div class="span2"><div class="stat-cap">Balance</div><div class="stat-val big">@_yearBalance.ToString("N0")</div></div>
-                <div><div class="stat-cap">Sessions</div><div class="stat-val">@_yearSessions</div></div>
-                <div><div class="stat-cap">Avg attendance</div><div class="stat-val">@_yearAvgAttendance.ToString("N2")</div></div>
+                <div><div class="stat-cap">@T("Finance_Income")</div><div class="stat-val slate">@_yearIncome.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_Expenses")</div><div class="stat-val wine">@_yearExpenses.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_UnpaidDues")</div><div class="stat-val danger">@_yearUnpaid.ToString("N0")</div></div>
+                <div class="span2"><div class="stat-cap">@T("Finance_Balance")</div><div class="stat-val big">@_yearBalance.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_Sessions")</div><div class="stat-val">@_yearSessions</div></div>
+                <div><div class="stat-cap">@T("Finance_AvgAttendance")</div><div class="stat-val">@_yearAvgAttendance.ToString("N2")</div></div>
             </div>
         </section>
     }
     else if (Tab == "alltime" && Auth.IsLoggedInInstructor)
     {
         <section class="card">
-            <h2 class="card-title">All time</h2>
+            <h2 class="card-title">@T("Finance_AllTime")</h2>
             <div class="stat-grid">
-                <div><div class="stat-cap">Income</div><div class="stat-val slate">@_allTimeIncome.ToString("N0")</div></div>
-                <div><div class="stat-cap">Expenses</div><div class="stat-val wine">@_allTimeExpenses.ToString("N0")</div></div>
-                <div><div class="stat-cap">Unpaid dues</div><div class="stat-val danger">@_allTimeUnpaid.ToString("N0")</div></div>
-                <div class="span2"><div class="stat-cap">Balance</div><div class="stat-val big">@_allTimeBalance.ToString("N0")</div></div>
-                <div><div class="stat-cap">Sessions</div><div class="stat-val">@_allTimeSessions</div></div>
-                <div><div class="stat-cap">Avg attendance</div><div class="stat-val">@_allTimeAvgAttendance.ToString("N2")</div></div>
+                <div><div class="stat-cap">@T("Finance_Income")</div><div class="stat-val slate">@_allTimeIncome.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_Expenses")</div><div class="stat-val wine">@_allTimeExpenses.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_UnpaidDues")</div><div class="stat-val danger">@_allTimeUnpaid.ToString("N0")</div></div>
+                <div class="span2"><div class="stat-cap">@T("Finance_Balance")</div><div class="stat-val big">@_allTimeBalance.ToString("N0")</div></div>
+                <div><div class="stat-cap">@T("Finance_Sessions")</div><div class="stat-val">@_allTimeSessions</div></div>
+                <div><div class="stat-cap">@T("Finance_AvgAttendance")</div><div class="stat-val">@_allTimeAvgAttendance.ToString("N2")</div></div>
             </div>
-            <p class="muted">Active fencers: @_activeFencers</p>
+            <p class="muted">@string.Format(T("Finance_ActiveFencers"), _activeFencers)</p>
         </section>
     }
     else if (Tab == "prices" && Auth.IsLoggedInInstructor)
     {
         <section class="card">
-            <h2 class="card-title">Price rules</h2>
+            <h2 class="card-title">@T("Finance_PriceRules")</h2>
 
             @if (_rules.Count == 0)
             {
-                <p class="muted">No price rules yet. Add one below (defaults are used until you do).</p>
+                <p class="muted">@T("Finance_NoPriceRules")</p>
             }
             else
             {
@@ -83,36 +84,36 @@ else
                             <div class="weekly-when">
                                 <span class="day">@TierName(r)</span>
                                 <span class="pill @(r.IsActiveOn(DateTime.Today) ? "active-pill" : "")">
-                                    @(r.IsActiveOn(DateTime.Today) ? "? Active" : "? Inactive")
+                                    @(r.IsActiveOn(DateTime.Today) ? $"? {T("Finance_Active")}" : $"? {T("Finance_Inactive")}")
                                 </span>
                             </div>
-                            <span class="topic">@r.FullPrice.ToString("N0") Ft · students @r.StudentPrice.ToString("N0") Ft</span>
+                            <span class="topic">@r.FullPrice.ToString("N0") Ft · @string.Format(T("Finance_StudentsPrice"), r.StudentPrice.ToString("N0"))</span>
                             <span class="topic">@DateRange(r)</span>
 
                             <details class="attendee-editor">
-                                <summary>Edit</summary>
+                                <summary>@T("Finance_Edit")</summary>
                                 <form method="post" action="/finance/price/save" class="stack-form">
                                     <input type="hidden" name="ruleId" value="@r.Id" />
                                     <div class="field-row">
-                                        <label>Full price (Ft)<input type="number" name="fullPrice" value="@r.FullPrice" /></label>
-                                        <label>Student price (Ft)<input type="number" name="studentPrice" value="@r.StudentPrice" /></label>
+                                        <label>@T("Finance_FullPrice")<input type="number" name="fullPrice" value="@r.FullPrice" /></label>
+                                        <label>@T("Finance_StudentPrice")<input type="number" name="studentPrice" value="@r.StudentPrice" /></label>
                                     </div>
-                                    <label>Start date<input type="date" name="startDate" value="@r.StartDate.ToString("yyyy-MM-dd")" /></label>
+                                    <label>@T("Finance_StartDate")<input type="date" name="startDate" value="@r.StartDate.ToString("yyyy-MM-dd")" /></label>
                                     <label class="attendee-check">
                                         <input type="checkbox" name="hasEndDate" checked="@r.EndDate.HasValue" />
-                                        <span>Has end date</span>
+                                        <span>@T("Finance_HasEndDate")</span>
                                     </label>
-                                    <label>End date<input type="date" name="endDate"
+                                    <label>@T("Finance_EndDate")<input type="date" name="endDate"
                                         value="@((r.EndDate ?? DateTime.Today.AddMonths(6)).ToString("yyyy-MM-dd"))" /></label>
                                     <label class="attendee-check">
                                         <input type="checkbox" name="isCustomPeriod" checked="@r.IsCustomPeriod" />
-                                        <span>Custom period (charge once for the whole window)</span>
+                                        <span>@T("Finance_CustomPeriodCheckbox")</span>
                                     </label>
-                                    <button class="attend-btn" type="submit">Save changes</button>
+                                    <button class="attend-btn" type="submit">@T("Finance_SaveChanges")</button>
                                 </form>
                                 <form method="post" action="/finance/price/delete" class="stack-form">
                                     <input type="hidden" name="ruleId" value="@r.Id" />
-                                    <button class="danger-btn" type="submit">Delete</button>
+                                    <button class="danger-btn" type="submit">@T("Finance_Delete")</button>
                                 </form>
                             </details>
                         </li>
@@ -121,27 +122,27 @@ else
             }
 
             <details class="attendee-editor add-block">
-                <summary>Add price rule</summary>
+                <summary>@T("Finance_AddPriceRule")</summary>
                 <form method="post" action="/finance/price/add" class="stack-form">
-                    <label>Applies to
+                    <label>@T("Finance_AppliesTo")
                         <select name="tier">
-                            <option value="0">1 session</option>
-                            <option value="1">4 sessions</option>
-                            <option value="2">Unlimited (1 month)</option>
-                            <option value="3">Custom period (unlimited)</option>
+                            <option value="0">@T("Finance_Tier_1Session")</option>
+                            <option value="1">@T("Finance_Tier_4Sessions")</option>
+                            <option value="2">@T("Finance_Tier_UnlimitedMonth")</option>
+                            <option value="3">@T("Finance_Tier_CustomPeriod")</option>
                         </select>
                     </label>
                     <div class="field-row">
-                        <label>Full price (Ft)<input type="number" name="fullPrice" value="0" /></label>
-                        <label>Student price (Ft)<input type="number" name="studentPrice" value="0" /></label>
+                        <label>@T("Finance_FullPrice")<input type="number" name="fullPrice" value="0" /></label>
+                        <label>@T("Finance_StudentPrice")<input type="number" name="studentPrice" value="0" /></label>
                     </div>
-                    <label>Start date<input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+                    <label>@T("Finance_StartDate")<input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
                     <label class="attendee-check">
                         <input type="checkbox" name="hasEndDate" />
-                        <span>Has end date (required for custom period)</span>
+                        <span>@T("Finance_HasEndDateRequired")</span>
                     </label>
-                    <label>End date<input type="date" name="endDate" value="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" /></label>
-                    <button class="attend-btn" type="submit">Add price rule</button>
+                    <label>@T("Finance_EndDate")<input type="date" name="endDate" value="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" /></label>
+                    <button class="attend-btn" type="submit">@T("Finance_AddPriceRule")</button>
                 </form>
             </details>
         </section>
@@ -152,14 +153,14 @@ else
         @if (ShowPersonalSummary)
         {
             <section class="card">
-                <h2 class="card-title">My payments</h2>
+                <h2 class="card-title">@T("Finance_MyPayments")</h2>
                 @if (_personalAllPaid)
                 {
-                    <p class="pay-ok">&#10003; All payed up. Thank you!</p>
+                    <p class="pay-ok">&#10003; @T("Finance_AllPaidUp")</p>
                 }
                 else
                 {
-                    <p class="pay-due">&#10007; @_personalTotalDue.ToString("N0") Ft is due</p>
+                    <p class="pay-due">&#10007; @string.Format(T("Finance_AmountDue"), _personalTotalDue.ToString("N0"))</p>
                 }
             </section>
         }
@@ -169,20 +170,20 @@ else
         {
             <form method="get" action="/finance" class="fencer-picker-bar">
                 <input type="hidden" name="tab" value="monthly" />
-                <label class="fencer-picker-label" for="finance-fencer-select">Show fencer:</label>
+                <label class="fencer-picker-label" for="finance-fencer-select">@T("Finance_ShowFencer")</label>
                 <select id="finance-fencer-select" name="fencer" onchange="this.form.submit()">
                     @foreach (var opt in _fencerFilterOptions)
                     {
-                        <option value="@opt.Id" selected="@(opt.Id == (FencerFilter ?? ""))">@opt.Name</option>
+                        <option value="@opt.Id" selected="@(opt.Id == (FencerFilter ?? ""))">@(opt.Id == "" ? T("Trainings_AllFencers") : opt.Name)</option>
                     }
                 </select>
-                <noscript><button class="attend-btn" type="submit">Filter</button></noscript>
+                <noscript><button class="attend-btn" type="submit">@T("Finance_Filter")</button></noscript>
             </form>
         }
 
         @if (_months.Count == 0)
         {
-            <section class="card"><p class="muted">No months to show yet.</p></section>
+            <section class="card"><p class="muted">@T("Finance_NoMonths")</p></section>
         }
         else
         {
@@ -206,7 +207,7 @@ else
                     }
                     @if (visibleDues.Count > 0)
                     {
-                        <div class="sub-title wine finance-group-title">Dues</div>
+                        <div class="sub-title wine finance-group-title">@T("Finance_Dues")</div>
                         <ul class="weekly-list">
                             @foreach (var d in visibleDues)
                             {
@@ -229,11 +230,11 @@ else
                                             }
                                             else if (d.IsPaid)
                                             {
-                                                <span class="pay-ok">&#10003; Paid</span>
+                                                <span class="pay-ok">&#10003; @T("Finance_Paid")</span>
                                             }
                                             else
                                             {
-                                                <span class="pay-due">Owes @d.AmountDue.ToString("N0") Ft</span>
+                                                <span class="pay-due">@string.Format(T("Finance_Owes"), d.AmountDue.ToString("N0"))</span>
                                             }
                                         </div>
                                     </div>
@@ -242,7 +243,7 @@ else
                                     @if (Auth.IsLoggedInInstructor && !d.IsPaid && d.AmountDue > 0)
                                     {
                                         <details class="attendee-editor">
-                                            <summary>Record payment</summary>
+                                            <summary>@T("Finance_RecordPayment")</summary>
                                             <div class="pay-options">
                                                 @foreach (var opt in BuildOptions(d, m))
                                                 {
@@ -259,10 +260,10 @@ else
                                                 <input type="hidden" name="fencerId" value="@d.Fencer.Id" />
                                                 <input type="hidden" name="year" value="@m.Year" />
                                                 <input type="hidden" name="month" value="@m.Month" />
-                                                <label>Custom amount (Ft; negative to refund)
+                                                <label>@T("Finance_CustomAmountRefund")
                                                     <input type="number" name="amount" step="any" />
                                                 </label>
-                                                <button class="pay-btn pay-custom" type="submit">Record custom amount</button>
+                                                <button class="pay-btn pay-custom" type="submit">@T("Finance_RecordCustomAmount")</button>
                                             </form>
                                         </details>
                                     }
@@ -271,7 +272,7 @@ else
                                     @if (!Auth.IsGuest && Auth.CurrentFencer?.Id == d.Fencer.Id)
                                     {
                                         <details class="attendee-editor">
-                                            <summary>Ask to accept payment</summary>
+                                            <summary>@T("Finance_AskToAcceptPayment")</summary>
                                             <div class="pay-options">
                                                 @foreach (var opt in BuildOptions(d, m))
                                                 {
@@ -289,19 +290,19 @@ else
                                                 <input type="hidden" name="fencerId" value="@d.Fencer.Id" />
                                                 <input type="hidden" name="year" value="@m.Year" />
                                                 <input type="hidden" name="month" value="@m.Month" />
-                                                <label>Custom amount (Ft)
+                                                <label>@T("Finance_CustomAmount")
                                                     <input type="number" name="amount" step="any" min="1" required />
                                                 </label>
-                                                <label>Note (optional)
+                                                <label>@T("Finance_NoteOptional")
                                                     <input type="text" name="note" />
                                                 </label>
-                                                <button class="pay-btn pay-custom" type="submit">Ask to accept custom amount</button>
+                                                <button class="pay-btn pay-custom" type="submit">@T("Finance_AskCustomAmount")</button>
                                             </form>
                                         </details>
 
                                         @if (isSentMonth)
                                         {
-                                            <div class="alert success">&#10003; Request sent! An instructor will review your payment shortly.</div>
+                                            <div class="alert success">&#10003; @T("Finance_RequestSent")</div>
                                         }
                                     }
                                 </li>
@@ -314,16 +315,16 @@ else
                     {
                         <details class="finance-section">
                             <summary class="finance-section-summary">
-                                <span class="sub-title wine finance-group-title" style="margin:0;">Expenses</span>
-                                <span class="finance-add-btn expense">Add</span>
+                                <span class="sub-title wine finance-group-title" style="margin:0;">@T("Finance_Expenses")</span>
+                                <span class="finance-add-btn expense">@T("Finance_AddExpense")</span>
                             </summary>
                             <form method="post" action="/finance/expense/add" class="stack-form">
                                 <input type="hidden" name="year" value="@m.Year" />
                                 <input type="hidden" name="month" value="@m.Month" />
-                                <label>Category<input type="text" name="category" /></label>
-                                <label>Description<input type="text" name="description" /></label>
-                                <label>Amount<input type="number" name="amount" step="any" /></label>
-                                <button class="attend-btn" type="submit">Save expense</button>
+                                <label>@T("Finance_Category")<input type="text" name="category" /></label>
+                                <label>@T("Finance_Description")<input type="text" name="description" /></label>
+                                <label>@T("Finance_Amount")<input type="number" name="amount" step="any" /></label>
+                                <button class="attend-btn" type="submit">@T("Finance_SaveExpense")</button>
                             </form>
                         </details>
                         @if (m.Expenses.Count > 0)
@@ -334,7 +335,7 @@ else
                                     <li class="weekly-row finance-compact-row">
                                         <div class="finance-compact-main">
                                             <span class="finance-compact-date">@e.Date.ToString("yyyy-MM-dd")</span>
-                                            <span class="finance-compact-desc">@e.Category — @e.Description</span>
+                                            <span class="finance-compact-desc">@e.Category · @e.Description</span>
                                         </div>
                                         <span class="finance-compact-amount">@e.Amount.ToString("N0")</span>
                                     </li>
@@ -344,16 +345,16 @@ else
 
                         <details class="finance-section">
                             <summary class="finance-section-summary">
-                                <span class="sub-title wine finance-group-title" style="margin:0;">Income</span>
-                                <span class="finance-add-btn income">Add</span>
+                                <span class="sub-title wine finance-group-title" style="margin:0;">@T("Finance_Income")</span>
+                                <span class="finance-add-btn income">@T("Finance_AddExpense")</span>
                             </summary>
                             <form method="post" action="/finance/income/add" class="stack-form">
                                 <input type="hidden" name="year" value="@m.Year" />
                                 <input type="hidden" name="month" value="@m.Month" />
-                                <label>Category<input type="text" name="category" /></label>
-                                <label>Description<input type="text" name="description" /></label>
-                                <label>Amount<input type="number" name="amount" step="any" /></label>
-                                <button class="attend-btn" type="submit">Save income</button>
+                                <label>@T("Finance_Category")<input type="text" name="category" /></label>
+                                <label>@T("Finance_Description")<input type="text" name="description" /></label>
+                                <label>@T("Finance_Amount")<input type="number" name="amount" step="any" /></label>
+                                <button class="attend-btn" type="submit">@T("Finance_SaveIncome")</button>
                             </form>
                         </details>
                         @if (m.Incomes.Count > 0)
@@ -364,7 +365,7 @@ else
                                     <li class="weekly-row finance-compact-row">
                                         <div class="finance-compact-main">
                                             <span class="finance-compact-date">@inc.Date.ToString("yyyy-MM-dd")</span>
-                                            <span class="finance-compact-desc">@inc.Category — @inc.Description</span>
+                                            <span class="finance-compact-desc">@inc.Category · @inc.Description</span>
                                         </div>
                                         <span class="finance-compact-amount">@inc.Amount.ToString("N0")</span>
                                     </li>
@@ -379,6 +380,8 @@ else
 }
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "tab")]
     private string? TabParam { get; set; }
 
@@ -415,11 +418,6 @@ else
     private readonly List<MonthView> _months = new();
     private readonly List<PriceRule> _rules = new();
 
-    private readonly List<PaymentRequest> _pendingRequests = new();
-    private readonly List<PaymentRequest> _myRequests = new();
-    private readonly Dictionary<string, string> _fencerNames = new();
-    private readonly List<Fencer> _activeFencerList = new();
-
     private decimal _personalTotalDue;
     private bool _personalAllPaid = true;
 
@@ -449,7 +447,7 @@ else
         public decimal Balance => TotalPaid + TotalIncomes - TotalExpenses;
 
         public string Summary =>
-            $"Dues {TotalDue:N0} · Paid {TotalPaid:N0} · Income {TotalIncomes:N0} · Expenses {TotalExpenses:N0} · Balance {Balance:N0}";
+            $"{Translations.T("Finance_Dues")} {TotalDue:N0} · {Translations.T("Finance_Paid")} {TotalPaid:N0} · {Translations.T("Finance_Income")} {TotalIncomes:N0} · {Translations.T("Finance_Expenses")} {TotalExpenses:N0} · {Translations.T("Finance_Balance")} {Balance:N0}";
     }
 
     private sealed class DueRow
@@ -482,15 +480,16 @@ else
         {
             get
             {
-                var student = Fencer.IsStudent ? " · student" : "";
-                if (SessionsAttended == 0) return "No sessions";
-                var s = $"{SessionsAttended} session{(SessionsAttended == 1 ? "" : "s")}";
+                var student = Fencer.IsStudent ? $" · {Translations.T("Finance_Student")}" : "";
+                if (SessionsAttended == 0) return Translations.T("Finance_NoSessions");
+                var sessionWord = Translations.T("Finance_Session");
+                var s = $"{SessionsAttended} {sessionWord}{(SessionsAttended == 1 ? "" : "s")}";
                 if (IsOverpaid) return $"{s} · {TierLabel} · {LowerFirst(OverpaymentText)}{student}";
                 if (IsPaid)
                     return AlreadyPaid > 0
-                        ? $"{s} · {TierLabel} · paid {AlreadyPaid:N0} Ft \u2713{student}"
-                        : $"{s} · {TierLabel} · covered by credit \u2713{student}";
-                if (AlreadyPaid > 0) return $"{s} · {TierLabel} · paid {AlreadyPaid:N0}, +{AmountDue:N0} Ft due{student}";
+                        ? $"{s} · {TierLabel} · {string.Format(Translations.T("Finance_PaidAmount"), AlreadyPaid.ToString("N0"))} \u2713{student}"
+                        : $"{s} · {TierLabel} · {Translations.T("Finance_CoveredByCredit")} \u2713{student}";
+                if (AlreadyPaid > 0) return $"{s} · {TierLabel} · {string.Format(Translations.T("Finance_PaidDue"), AlreadyPaid.ToString("N0"), AmountDue.ToString("N0"))}{student}";
                 return $"{s} · {TierLabel} · {AmountDue:N0} Ft{student}";
             }
         }
@@ -532,26 +531,6 @@ else
         _pricingSummary = BuildPricingSummary(allRules);
         _pricingWarning = BuildPricingWarning(allRules, today);
         _activeFencers = fencers.Count(f => f.Active);
-
-        _fencerNames.Clear();
-        foreach (var f in fencers) _fencerNames[f.Id] = f.DisplayName;
-
-        _activeFencerList.Clear();
-        _activeFencerList.AddRange(fencers.Where(f => f.Active).OrderBy(f => f.DisplayName));
-
-        _pendingRequests.Clear();
-        _pendingRequests.AddRange(requests
-            .Where(r => r.Status == PaymentRequestStatus.Pending)
-            .OrderByDescending(r => r.RequestedAtUtc));
-
-        _myRequests.Clear();
-        if (myId is not null)
-        {
-            _myRequests.AddRange(requests
-                .Where(r => r.FencerId == myId || r.RequestedByFencerId == myId)
-                .OrderByDescending(r => r.RequestedAtUtc)
-                .Take(10));
-        }
 
         // Prices tab needs the ordered rules.
         _rules.AddRange(allRules
@@ -736,37 +715,41 @@ else
             d.Fencer.IsStudent, d.AlreadyPaid, d.CreditIn, d.SessionsAttended,
             d.TotalCost, d.AmountDue, m.ActiveRules);
 
-    private static string TierName(PriceRule r) => (r.SessionCount, r.MonthCount) switch
+    private string TierName(PriceRule r) => (r.SessionCount, r.MonthCount) switch
     {
-        _ when r.IsCustomPeriod => "Custom period pass",
-        (0, 2) => "2-month unlimited pass",
-        (0, _) => "Unlimited monthly pass",
-        (1, _) => "Single-session ticket",
-        _ => $"{r.SessionCount}-session pass"
+        _ when r.IsCustomPeriod => T("Finance_TierCustomPeriodPass"),
+        (0, 2) => T("Finance_Tier_2MonthPass"),
+        (0, _) => T("Finance_TierUnlimitedMonthlyPass"),
+        (1, _) => T("Finance_TierSingleSessionTicket"),
+        _ => string.Format(T("Finance_TierSessionPass"), r.SessionCount)
     };
 
-    private static string DateRange(PriceRule r) => r.EndDate is { } e
-        ? $"{r.StartDate:yyyy-MM-dd} ? {e:yyyy-MM-dd}"
-        : $"from {r.StartDate:yyyy-MM-dd}";
+    private string DateRange(PriceRule r) => r.EndDate is { } e
+        ? string.Format(T("Finance_DateRangeUntil"), r.StartDate.ToString("yyyy-MM-dd"), e.ToString("yyyy-MM-dd"))
+        : string.Format(T("Finance_DateRangeFrom"), r.StartDate.ToString("yyyy-MM-dd"));
 
-    private static string BuildPricingSummary(IReadOnlyList<PriceRule> all)
+    private string BuildPricingSummary(IReadOnlyList<PriceRule> all)
     {
         if (all.Count == 0)
-            return "Pricing (defaults): 1 session 3 500 · 4 sessions 9 000 · monthly pass 12 000";
+            return string.Format(T("Finance_PricingDefaults"), "3 500", "9 000", "12 000");
         var activeToday = all.Where(r => r.IsActiveOn(DateTime.Today))
             .OrderBy(r => r.SessionCount == 0 ? int.MaxValue : r.SessionCount).ToList();
         if (activeToday.Count == 0)
-            return "No active price rules for today — add one on the Prices tab.";
-        return "Pricing: " + string.Join(" · ", activeToday.Select(r => r.SessionCount switch
+            return T("Finance_NoActivePriceRules");
+        return T("Finance_PricingPrefix") + string.Join(" · ", activeToday.Select(r => r.SessionCount switch
         {
-            0 when r.IsCustomPeriod => r.EndDate is { } e ? $"period pass {r.FullPrice:N0} (until {e:yyyy-MM-dd})" : $"period pass {r.FullPrice:N0}",
-            0 => Math.Max(1, r.MonthCount) == 1 ? $"monthly pass {r.FullPrice:N0}" : $"{Math.Max(1, r.MonthCount)} months pass {r.FullPrice:N0}",
-            1 => $"1 session {r.FullPrice:N0}",
-            _ => $"{r.SessionCount} sessions {r.FullPrice:N0}"
+            0 when r.IsCustomPeriod => r.EndDate is { } e
+                ? string.Format(T("Finance_PeriodPassUntil"), r.FullPrice.ToString("N0"), e.ToString("yyyy-MM-dd"))
+                : string.Format(T("Finance_PeriodPass"), r.FullPrice.ToString("N0")),
+            0 => Math.Max(1, r.MonthCount) == 1
+                ? string.Format(T("Finance_MonthlyPass"), r.FullPrice.ToString("N0"))
+                : string.Format(T("Finance_MonthsPass"), Math.Max(1, r.MonthCount), r.FullPrice.ToString("N0")),
+            1 => string.Format(T("Finance_OneSession"), r.FullPrice.ToString("N0")),
+            _ => string.Format(T("Finance_NSessions"), r.SessionCount, r.FullPrice.ToString("N0"))
         }));
     }
 
-    private static string BuildPricingWarning(IReadOnlyList<PriceRule> all, DateTime today)
+    private string BuildPricingWarning(IReadOnlyList<PriceRule> all, DateTime today)
     {
         if (all.Count == 0) return "";
         static bool Covers(IReadOnlyList<PriceRule> rules, int year, int month)
@@ -780,9 +763,9 @@ else
         var thisCovered = Covers(all, thisMonth.Year, thisMonth.Month);
         var nextCovered = Covers(all, nextMonth.Year, nextMonth.Month);
         if (thisCovered && nextCovered) return "";
-        static string Label(DateTime d) => d.ToString("MMM yyyy", CultureInfo.InvariantCulture);
-        if (!thisCovered && !nextCovered) return $"? No active price rule for {Label(thisMonth)} or {Label(nextMonth)} — using default prices.";
-        if (!thisCovered) return $"? No active price rule for {Label(thisMonth)} — using default prices.";
-        return $"? No active price rule for {Label(nextMonth)} — using default prices.";
+        string Label(DateTime d) => d.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+        if (!thisCovered && !nextCovered) return $"? {string.Format(T("Finance_NoRuleBothMonths"), Label(thisMonth), Label(nextMonth))}";
+        if (!thisCovered) return $"? {string.Format(T("Finance_NoRuleThisMonth"), Label(thisMonth))}";
+        return $"? {string.Format(T("Finance_NoRuleNextMonth"), Label(nextMonth))}";
     }
 }

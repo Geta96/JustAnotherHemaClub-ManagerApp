@@ -4,13 +4,14 @@
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
              xmlns:m="clr-namespace:JustAnotherHemaClub.Models;assembly=JustAnotherHemaClub.Core"
              xmlns:sel="clr-namespace:JustAnotherHemaClub.Selectors"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.TrainingsHubPage"
              x:DataType="vm:TrainingsHubViewModel"
              Title="Trainings">
 
     <Shell.TitleView>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Fill">
-            <Label Grid.Column="0" Text="Trainings" Style="{StaticResource HeaderTitle}" />
+            <Label Grid.Column="0" Text="{loc:Translate Trainings_Title}" Style="{StaticResource HeaderTitle}" />
             <Label Grid.Column="1" Style="{StaticResource HeaderRefreshIcon}">
                 <Label.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnRefreshTapped" />
@@ -36,7 +37,7 @@
                             Padding="12,6"
                             IsVisible="{Binding ShowFencerFilter}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalOptions="Center">
-                            <Label Grid.Column="0" Text="Show fencer:" FontAttributes="Bold"
+                            <Label Grid.Column="0" Text="{loc:Translate Trainings_ShowFencer}" FontAttributes="Bold"
                                    TextColor="{StaticResource Wine}" VerticalOptions="Center" />
                             <Picker Grid.Column="1"
                                     ItemsSource="{Binding FencerFilterOptions}"
@@ -46,7 +47,7 @@
                         </Grid>
                     </Border>
                     <Button Grid.Column="1"
-                            Text="New"
+                            Text="{loc:Translate Trainings_New}"
                             Padding="16,0"
                             VerticalOptions="Center"
                             BackgroundColor="#476FB5"
@@ -54,7 +55,7 @@
                             Clicked="OnNewTrainingClicked" />
                 </Grid>
 
-                <Label Grid.Row="1" Text="Trainings by month" Style="{StaticResource H1}"
+                <Label Grid.Row="1" Text="{loc:Translate Trainings_TrainingsByMonth}" Style="{StaticResource H1}"
                        Margin="16,12,16,0" />
 
                 <CollectionView Grid.Row="2"
@@ -81,11 +82,11 @@
                                         </Grid>
 
                                         <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="10">
-                                            <Editor Placeholder="Optional month description / note"
+                                            <Editor Placeholder="{loc:Translate Trainings_MonthNotePlaceholder}"
                                                     AutoSize="TextChanges"
                                                     Text="{Binding Note}"
                                                     IsReadOnly="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=IsLoggedInInstructor, Converter={StaticResource InverseBoolConverter}}" />
-                                            <Button Text="Save note"
+                                            <Button Text="{loc:Translate Trainings_SaveNote}"
                                                     Style="{StaticResource SecondaryButton}"
                                                     IsVisible="{Binding IsNoteDirty}"
                                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=SaveMonthNoteCommand}"
@@ -127,7 +128,7 @@
                                                                                LineBreakMode="TailTruncation" />
                                                                     </VerticalStackLayout>
                                                                     <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center">
-                                                                        <Button Text="Attend"
+                                                                        <Button Text="{loc:Translate Trainings_Attend}"
                                                                                 BackgroundColor="#476FB5"
                                                                                 TextColor="{StaticResource Cream}"
                                                                                 HeightRequest="36" Padding="12,0"
@@ -143,12 +144,12 @@
 
                                                                 <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="8">
 
-                                                                    <Entry Placeholder="Description" Text="{Binding Topic}"
+                                                                    <Entry Placeholder="{loc:Translate Trainings_Topic}" Text="{Binding Topic}"
                                                                            IsReadOnly="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=IsLoggedInInstructor, Converter={StaticResource InverseBoolConverter}}" />
 
                                                                     <VerticalStackLayout Spacing="6"
                                                                                          IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=IsLoggedInInstructor}">
-                                                                        <Label Text="Attendees" Style="{StaticResource Caption}" />
+                                                                        <Label Text="{loc:Translate Trainings_Attendees2}" Style="{StaticResource Caption}" />
                                                                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Fencers}">
                                                                             <BindableLayout.ItemTemplate>
                                                                                 <DataTemplate x:DataType="vm:FencerToggle">
@@ -164,12 +165,12 @@
 
                                                                     <HorizontalStackLayout Spacing="10" VerticalOptions="Center"
                                                                                            IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=IsLoggedInRegularFencer}">
-                                                                        <Button Text="Attend Training"
+                                                                        <Button Text="{loc:Translate Trainings_AttendTraining}"
                                                                                 BackgroundColor="#476FB5"
                                                                                 TextColor="{StaticResource Cream}"
                                                                                 IsVisible="{Binding CanCurrentUserAttend}"
                                                                                 Command="{Binding AttendCommand}" />
-                                                                        <Label Text="✓ Attended"
+                                                                        <Label Text="{loc:Translate Trainings_Attended}"
                                                                                TextColor="#1F8A2E"
                                                                                FontAttributes="Bold" FontSize="16"
                                                                                VerticalOptions="Center"
@@ -179,12 +180,12 @@
                                                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10"
                                                                           IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:TrainingsViewModel}}, Path=IsLoggedInInstructor}">
                                                                         <Button Grid.Column="0"
-                                                                                Text="Delete"
+                                                                                Text="{loc:Translate Trainings_Delete}"
                                                                                 BackgroundColor="{StaticResource DangerRed}"
                                                                                 TextColor="{StaticResource Cream}"
                                                                                 Command="{Binding DeleteCommand}" />
                                                                         <Button Grid.Column="1"
-                                                                                Text="Save"
+                                                                                Text="{loc:Translate Trainings_Save}"
                                                                                 BackgroundColor="#476FB5"
                                                                                 TextColor="{StaticResource Cream}"
                                                                                 IsEnabled="{Binding IsDirty}"
@@ -213,7 +214,7 @@
             <ScrollView>
                 <VerticalStackLayout Padding="16,8,16,16" Spacing="14">
 
-                    <Label Text="Weekly trainings" Style="{StaticResource H1}" />
+                    <Label Text="{loc:Translate Trainings_WeeklyTrainings}" Style="{StaticResource H1}" />
 
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rules}" Spacing="10">
                         <BindableLayout.ItemTemplate>
@@ -244,7 +245,7 @@
                                         </Grid>
 
                                         <!-- Non-instructor: read-only topic line, always visible -->
-                                        <Label Text="{Binding Topic, StringFormat='Topic: {0}'}"
+                                        <Label Text="{Binding Topic, StringFormat='{0}'}"
                                                IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:WeeklyViewModel}}, Path=IsNotLoggedInInstructor}" />
 
                                         <!-- Instructor: full editor, only when expanded -->
@@ -252,38 +253,38 @@
                                                              IsVisible="{Binding IsExpanded}">
                                             <VerticalStackLayout Spacing="6"
                                                                  IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:WeeklyViewModel}}, Path=IsLoggedInInstructor}">
-                                                <Label Text="Topic" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Trainings_Topic}" Style="{StaticResource Caption}" />
                                                 <Entry Text="{Binding Topic}" />
 
                                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                                                     <VerticalStackLayout Grid.Column="0" Spacing="4">
-                                                        <Label Text="Start" Style="{StaticResource Caption}" />
+                                                        <Label Text="{loc:Translate Trainings_StartTime}" Style="{StaticResource Caption}" />
                                                         <TimePicker Time="{Binding TimeOfDay}" />
                                                     </VerticalStackLayout>
                                                     <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                                        <Label Text="End" Style="{StaticResource Caption}" />
+                                                        <Label Text="{loc:Translate Trainings_EndTime}" Style="{StaticResource Caption}" />
                                                         <TimePicker Time="{Binding EndTimeOfDay}" />
                                                     </VerticalStackLayout>
                                                     <VerticalStackLayout Grid.Column="2" Spacing="4">
-                                                        <Label Text="Starts on" Style="{StaticResource Caption}" />
+                                                        <Label Text="{loc:Translate Trainings_StartsOn}" Style="{StaticResource Caption}" />
                                                         <DatePicker Date="{Binding StartDate}" />
                                                     </VerticalStackLayout>
                                                 </Grid>
 
                                                 <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                                                     <CheckBox IsChecked="{Binding HasEndDate}" />
-                                                    <Label Text="Has end date" VerticalOptions="Center" />
+                                                    <Label Text="{loc:Translate Trainings_HasEndDate}" VerticalOptions="Center" />
                                                 </HorizontalStackLayout>
                                                 <DatePicker Date="{Binding EndDate}"
                                                             IsVisible="{Binding HasEndDate}" />
 
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                                    <Button Grid.Column="0" Text="Delete"
+                                                    <Button Grid.Column="0" Text="{loc:Translate Trainings_Delete}"
                                                             BackgroundColor="{StaticResource DangerRed}"
                                                             TextColor="{StaticResource Cream}"
                                                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WeeklyViewModel}}, Path=DeleteRuleCommand}"
                                                             CommandParameter="{Binding .}" />
-                                                    <Button Grid.Column="1" Text="Save changes"
+                                                    <Button Grid.Column="1" Text="{loc:Translate Trainings_SaveChanges}"
                                                             BackgroundColor="#476FB5"
                                                             TextColor="{StaticResource Cream}"
                                                             IsVisible="{Binding IsDirty}"
@@ -298,13 +299,13 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
 
-                    <Button Text="Add Weekly Training"
+                    <Button Text="{loc:Translate Trainings_AddWeeklyTraining}"
                             BackgroundColor="#476FB5"
                             TextColor="{StaticResource Cream}"
                             IsVisible="{Binding IsLoggedInInstructor}"
                             Clicked="OnAddWeeklyTrainingClicked" />
 
-                    <Label Text="No recurring trainings yet."
+                    <Label Text="{loc:Translate Trainings_NoRecurringTrainings}"
                            Style="{StaticResource Caption}"
                            HorizontalOptions="Center"
                            IsVisible="{Binding HasNoRules}" />
@@ -328,9 +329,9 @@
                     <Border Style="{StaticResource Card}" IsVisible="{Binding IsInstructor}">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                                <Label Grid.Column="0" Text="Filters" Style="{StaticResource H2}"
+                                <Label Grid.Column="0" Text="{loc:Translate Trainings_Filter}" Style="{StaticResource H2}"
                                        VerticalOptions="Center" />
-                                <Button Grid.Column="1" Text="Clear"
+                                <Button Grid.Column="1" Text="{loc:Translate Common_Clear}"
                                         BackgroundColor="{StaticResource Wine}"
                                         TextColor="{StaticResource Cream}"
                                         HeightRequest="36"
@@ -338,8 +339,8 @@
                                         Command="{Binding ClearFiltersCommand}" />
                             </Grid>
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="6">
-                                <Label Grid.Row="0" Grid.Column="0" Text="Student" Style="{StaticResource Caption}" />
-                                <Label Grid.Row="0" Grid.Column="1" Text="Instructor" Style="{StaticResource Caption}" />
+                                <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Trainings_Student}" Style="{StaticResource Caption}" />
+                                <Label Grid.Row="0" Grid.Column="1" Text="{loc:Translate Trainings_Instructor}" Style="{StaticResource Caption}" />
                                 <Picker Grid.Row="1" Grid.Column="0"
                                         Title="(all)"
                                         ItemsSource="{Binding FilterStudents}"
@@ -357,17 +358,17 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10"
                           IsVisible="{Binding IsInstructor}">
                         <Button Grid.Column="0"
-                                Text="Request 1 on 1 Lesson"
+                                Text="{loc:Translate Trainings_RequestLesson}"
                                 BackgroundColor="#476FB5"
                                 TextColor="{StaticResource Cream}"
                                 Command="{Binding ShowRequestLessonFormCommand}" />
                         <Button Grid.Column="1"
-                                Text="Add as Instructor"
+                                Text="{loc:Translate Trainings_AddAsInstructorDirect}"
                                 BackgroundColor="#476FB5"
                                 TextColor="{StaticResource Cream}"
                                 Command="{Binding ShowAddLessonFormCommand}" />
                     </Grid>
-                    <Button Text="Request a 1 on 1 Lesson"
+                    <Button Text="{loc:Translate Trainings_RequestLesson}"
                             BackgroundColor="#476FB5"
                             TextColor="{StaticResource Cream}"
                             IsVisible="{Binding IsStudentViewer}"
@@ -375,7 +376,7 @@
 
                     <Border Style="{StaticResource Card}" IsVisible="{Binding IsFormVisible}">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="New Lesson" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Trainings_NewLesson}" Style="{StaticResource H2}" />
 
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                                 <DatePicker Grid.Column="0" Date="{Binding NewDate}" />
@@ -383,20 +384,20 @@
                             </Grid>
 
                             <VerticalStackLayout Spacing="6" IsVisible="{Binding IsInstructorAddMode}">
-                                <Label Text="Student" Style="{StaticResource Caption}" />
-                                <Picker Title="Select student"
+                                <Label Text="{loc:Translate Trainings_Student}" Style="{StaticResource Caption}" />
+                                <Picker Title="(all)"
                                         ItemsSource="{Binding Students}"
                                         ItemDisplayBinding="{Binding Name, x:DataType=m:Fencer}"
                                         SelectedItem="{Binding NewStudent}" />
-                                <Label Text="Instructor" Style="{StaticResource Caption}" />
-                                <Picker Title="Select instructor"
+                                <Label Text="{loc:Translate Trainings_Instructor}" Style="{StaticResource Caption}" />
+                                <Picker Title="(all)"
                                         ItemsSource="{Binding Instructors}"
                                         ItemDisplayBinding="{Binding Name, x:DataType=m:Fencer}"
                                         SelectedItem="{Binding NewInstructor}" />
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowRequestPickerSection}">
-                                <Label Text="Request from instructor(s)" Style="{StaticResource Caption}" />
+                                <Label Text="{loc:Translate Trainings_RequestFromInstructors}" Style="{StaticResource Caption}" />
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding RequestTargets}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="vm:FencerToggle">
@@ -410,25 +411,25 @@
                                     </VerticalStackLayout>
                                 </VerticalStackLayout>
 
-                            <Entry Placeholder="Topic" Text="{Binding NewTopic}" />
+                            <Entry Placeholder="{loc:Translate Trainings_Topic}" Text="{Binding NewTopic}" />
 
                             <VerticalStackLayout Spacing="6" IsVisible="{Binding IsInstructorAddMode}">
-                                <Label Text="Notes (hidden from students)" Style="{StaticResource Caption}" />
-                                <Editor Placeholder="Observations, experience, things to work on"
+                                <Label Text="{loc:Translate Trainings_NotesHidden}" Style="{StaticResource Caption}" />
+                                <Editor Placeholder="{loc:Translate Trainings_NotesPlaceholder}"
                                         AutoSize="TextChanges"
                                         Text="{Binding NewNotes}" />
-                                <Label Text="Next session idea (hidden from students)" Style="{StaticResource Caption}" />
-                                <Editor Placeholder="Plan for the next lesson"
+                                <Label Text="{loc:Translate Trainings_NextIdeaHidden}" Style="{StaticResource Caption}" />
+                                <Editor Placeholder="{loc:Translate Trainings_NextIdeaPlaceholder}"
                                         AutoSize="TextChanges"
                                         Text="{Binding NewNextIdea}" />
                             </VerticalStackLayout>
 
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <Button Grid.Column="0" Text="Cancel"
+                                <Button Grid.Column="0" Text="{loc:Translate Common_Cancel}"
                                         BackgroundColor="{StaticResource Wine}"
                                         TextColor="{StaticResource Cream}"
                                         Command="{Binding HideFormCommand}" />
-                                <Button Grid.Column="1" Text="Save"
+                                <Button Grid.Column="1" Text="{loc:Translate Trainings_Save}"
                                         BackgroundColor="#476FB5"
                                         TextColor="{StaticResource Cream}"
                                         Command="{Binding SubmitFormCommand}" />
@@ -474,7 +475,7 @@
                                             </VerticalStackLayout>
 
                                             <Label Grid.Column="2"
-                                                   Text="Pending"
+                                                   Text="{loc:Translate Trainings_Pending}"
                                                    FontAttributes="Bold"
                                                    TextColor="#B8860B"
                                                    VerticalOptions="Center"
@@ -485,7 +486,6 @@
                                             <Label>
                                                 <Label.FormattedText>
                                                     <FormattedString>
-                                                        <Span Text="Student: " FontAttributes="Bold" />
                                                         <Span Text="{Binding StudentName}" />
                                                     </FormattedString>
                                                 </Label.FormattedText>
@@ -493,30 +493,29 @@
                                             <Label>
                                                 <Label.FormattedText>
                                                     <FormattedString>
-                                                        <Span Text="Instructor: " FontAttributes="Bold" />
                                                         <Span Text="{Binding InstructorName}" />
                                                     </FormattedString>
                                                 </Label.FormattedText>
                                             </Label>
 
-                                            <Label Text="{Binding Lesson.Topic, StringFormat='Topic: {0}'}" />
+                                            <Label Text="{Binding Lesson.Topic, StringFormat='{0}'}" />
 
                                             <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowPrivateFields}">
-                                                <Label Text="Notes (hidden from students)" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Trainings_NotesHidden}" Style="{StaticResource Caption}" />
                                                 <Editor AutoSize="TextChanges"
                                                         Text="{Binding Lesson.Notes}" />
-                                                <Label Text="Next session idea (hidden from students)" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Trainings_NextIdeaHidden}" Style="{StaticResource Caption}" />
                                                 <Editor AutoSize="TextChanges"
                                                         Text="{Binding Lesson.NextIdea}" />
                                             </VerticalStackLayout>
 
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10"
                                                   IsVisible="{Binding IsCurrentUserTargetedInstructor}">
-                                                <Button Grid.Column="0" Text="Reject"
+                                                <Button Grid.Column="0" Text="{loc:Translate Trainings_Reject}"
                                                         BackgroundColor="{StaticResource DangerRed}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding RejectCommand}" />
-                                                <Button Grid.Column="1" Text="Accept"
+                                                <Button Grid.Column="1" Text="{loc:Translate Trainings_Accept}"
                                                         BackgroundColor="#1F8A2E"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding AcceptCommand}" />
@@ -525,12 +524,12 @@
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10"
                                                   IsVisible="{Binding ShowPrivateFields}">
                                                 <Button Grid.Column="0"
-                                                        Text="Delete"
+                                                        Text="{loc:Translate Trainings_Delete}"
                                                         BackgroundColor="{StaticResource DangerRed}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding DeleteCommand}" />
                                                 <Button Grid.Column="1"
-                                                        Text="Save"
+                                                        Text="{loc:Translate Trainings_Save}"
                                                         BackgroundColor="#476FB5"
                                                         TextColor="{StaticResource Cream}"
                                                         IsVisible="{Binding IsAccepted}"
@@ -556,7 +555,7 @@
 
         <!-- Tab buttons -->
         <Grid Grid.Row="1" Padding="16,12,16,8" ColumnDefinitions="*,*,*" ColumnSpacing="6">
-            <Button Grid.Column="0" Text="Trainings"
+            <Button Grid.Column="0" Text="{loc:Translate Trainings_Tab_Trainings}"
                     Command="{Binding ShowTrainingsTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -567,7 +566,7 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="1" Text="Weekly"
+            <Button Grid.Column="1" Text="{loc:Translate Trainings_Tab_Weekly}"
                     Command="{Binding ShowWeeklyTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -578,7 +577,7 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="2" Text="1 on 1"
+            <Button Grid.Column="2" Text="{loc:Translate Trainings_Tab_Lessons}"
                     Command="{Binding ShowLessonsTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -607,7 +606,7 @@
             <ActivityIndicator IsRunning="{Binding IsLoading}"
                                Color="{StaticResource Wine}"
                                WidthRequest="48" HeightRequest="48" />
-            <Label Text="Loading..." TextColor="{StaticResource Wine}" FontAttributes="Bold" />
+            <Label Text="{loc:Translate Common_Loading}" TextColor="{StaticResource Wine}" FontAttributes="Bold" />
         </VerticalStackLayout>
 
         <!-- Error banner: pinned to the top row, inside the single root Grid -->

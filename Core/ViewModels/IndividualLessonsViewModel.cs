@@ -55,7 +55,7 @@ public partial class IndividualLessonRowVm : ObservableObject
 
     // Short topic line for the collapsed header.
     public string TopicPreview =>
-        string.IsNullOrWhiteSpace(Lesson.Topic) ? "(no topic)" : Lesson.Topic;
+        string.IsNullOrWhiteSpace(Lesson.Topic) ? Services.Translations.T("Fencers_NoTopic") : Lesson.Topic;
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
@@ -229,10 +229,10 @@ public partial class IndividualLessonsViewModel : ObservableObject
 
             Lessons.Add(new IndividualLessonRowVm(
                 l,
-                student?.Name ?? "(unknown)",
+                student?.Name ?? Translations.T("Trainings_UnknownFencer"),
                 instructor?.Name ?? (l.Status == IndividualLessonStatus.Requested
-                                     ? $"Requested ({l.RequestedInstructorIds.Count})"
-                                     : "(unknown)"),
+                                     ? string.Format(Translations.T("Trainings_RequestedCountFallback"), l.RequestedInstructorIds.Count)
+                                     : Translations.T("Trainings_UnknownFencer")),
                 isViewerInstructor: IsInstructor,
                 isCurrentUserStudent: l.StudentId == meId,
                 isCurrentUserTargetedInstructor: targeted)

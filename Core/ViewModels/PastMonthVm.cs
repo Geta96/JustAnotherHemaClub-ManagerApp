@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -8,7 +9,10 @@ public partial class PastMonthVm : ObservableObject
 {
     public int Year { get; }
     public int Month { get; }
-    public string Title => new DateTime(Year, Month, 1).ToString("yyyy MMMM");
+    public string Title => new DateTime(Year, Month, 1).ToString("yyyy MMMM",
+        Services.Translations.CurrentLanguage == Services.AppLanguage.Hungarian
+            ? new CultureInfo("hu-HU")
+            : CultureInfo.InvariantCulture);
 
     [ObservableProperty] private string note = "";
     [ObservableProperty] private bool isNoteDirty;
@@ -63,9 +67,9 @@ public partial class PastMonthVm : ObservableObject
 
     /// <summary>Returns the separator label for a training date (current-month grouping).</summary>
     public static string SectionFor(DateTime date, DateTime today) =>
-        date.Date > today ? "Future trainings"
-        : date.Date == today ? "Today's training"
-        : "Past trainings";
+        date.Date > today ? Services.Translations.T("Trainings_FutureTrainings")
+        : date.Date == today ? Services.Translations.T("Trainings_TodaysTraining")
+        : Services.Translations.T("Trainings_PastTrainings");
 
     /// <summary>
     /// For the current month only, marks the first visible row of each

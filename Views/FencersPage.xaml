@@ -3,13 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
              xmlns:m="clr-namespace:JustAnotherHemaClub.Models;assembly=JustAnotherHemaClub.Core"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.FencersPage"
              x:DataType="vm:FencersViewModel"
              Title="Fencers">
 
     <Shell.TitleView>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Fill">
-            <Label Grid.Column="0" Text="Fencer profiles" Style="{StaticResource HeaderTitle}" />
+            <Label Grid.Column="0" Text="{loc:Translate Fencers_Title}" Style="{StaticResource HeaderTitle}" />
             <Label Grid.Column="1" Style="{StaticResource HeaderRefreshIcon}">
                 <Label.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnRefreshTapped" />
@@ -29,8 +30,8 @@
                     <Border Style="{StaticResource Card}"
                             IsVisible="{Binding HasPendingResets}">
                         <VerticalStackLayout Spacing="10">
-                            <Label Text="Pending password resets" Style="{StaticResource H2}" />
-                            <Label Text="Approving makes the fencer's requested new password active immediately."
+                            <Label Text="{loc:Translate Fencers_PendingResets}" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Fencers_ApprovingNote}"
                                    Style="{StaticResource Caption}" />
 
                             <Label Text="{Binding ResetMessage}"
@@ -56,14 +57,14 @@
                                                        VerticalOptions="Center" />
 
                                                 <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
-                                                        Text="Approve"
+                                                        Text="{loc:Translate Fencers_Approve}"
                                                         HeightRequest="40" Padding="14,0"
                                                         BackgroundColor="#1F8A2E"
                                                         TextColor="{StaticResource Cream}"
                                                         VerticalOptions="Center"
                                                         Command="{Binding ApproveCommand}" />
                                                 <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
-                                                        Text="Reject"
+                                                        Text="{loc:Translate Fencers_Reject}"
                                                         HeightRequest="40" Padding="14,0"
                                                         BackgroundColor="{StaticResource DangerRed}"
                                                         TextColor="{StaticResource Cream}"
@@ -80,7 +81,7 @@
                     <!-- Picker -->
                     <Border Style="{StaticResource Card}" Padding="12,6">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalOptions="Center">
-                            <Label Grid.Column="0" Text="Fencer:" FontAttributes="Bold"
+                            <Label Grid.Column="0" Text="{loc:Translate Fencers_FencerLabel}" FontAttributes="Bold"
                                    TextColor="{StaticResource Wine}" VerticalOptions="Center" />
                             <Picker Grid.Column="1"
                                     ItemsSource="{Binding Fencers}"
@@ -134,19 +135,19 @@
                                         StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                         Padding="10,4"
                                         IsVisible="{Binding Active}">
-                                    <Label Text="Active" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                                    <Label Text="{loc:Translate Fencers_Active}" TextColor="White" FontSize="12" FontAttributes="Bold" />
                                 </Border>
                                 <Border BackgroundColor="{StaticResource Slate}"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                         Padding="10,4"
                                         IsVisible="{Binding IsStudent}">
-                                    <Label Text="Student · 60%" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                                    <Label Text="{loc:Translate Fencers_StudentPercent}" TextColor="White" FontSize="12" FontAttributes="Bold" />
                                 </Border>
                                 <Border BackgroundColor="{StaticResource Wine}"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                         Padding="10,4"
                                         IsVisible="{Binding Fencer.IsInstructor}">
-                                    <Label Text="Instructor" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                                    <Label Text="{loc:Translate Fencers_Instructor}" TextColor="White" FontSize="12" FontAttributes="Bold" />
                                 </Border>
                             </HorizontalStackLayout>
 
@@ -166,7 +167,7 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <Label Grid.Row="0" Grid.Column="0" Text="Email" Style="{StaticResource Caption}"
+                                        <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Fencers_Email}" Style="{StaticResource Caption}"
                                                VerticalOptions="Center" />
                                         <Label Grid.Row="0" Grid.Column="1" Text="{Binding Email}" FontAttributes="Bold"
                                                VerticalOptions="Center"
@@ -174,7 +175,7 @@
                                                HorizontalTextAlignment="End"
                                                LineBreakMode="TailTruncation" />
 
-                                        <Label Grid.Row="1" Grid.Column="0" Text="Username" Style="{StaticResource Caption}"
+                                        <Label Grid.Row="1" Grid.Column="0" Text="{loc:Translate Fencers_Username}" Style="{StaticResource Caption}"
                                                VerticalOptions="Center" />
                                         <Label Grid.Row="1" Grid.Column="1" Text="{Binding Username}"
                                                FontAttributes="Bold"
@@ -183,7 +184,7 @@
                                                HorizontalTextAlignment="End"
                                                LineBreakMode="TailTruncation" />
 
-                                        <Label Grid.Row="2" Grid.Column="0" Text="GDPR" Style="{StaticResource Caption}"
+                                        <Label Grid.Row="2" Grid.Column="0" Text="{loc:Translate Fencers_Gdpr}" Style="{StaticResource Caption}"
                                                VerticalOptions="Center" />
                                         <Grid Grid.Row="2" Grid.Column="1" VerticalOptions="Center"
                                               HorizontalOptions="End">
@@ -203,7 +204,7 @@
                                             </Label>
                                         </Grid>
 
-                                        <Label Grid.Row="3" Grid.Column="0" Text="Liability" Style="{StaticResource Caption}"
+                                        <Label Grid.Row="3" Grid.Column="0" Text="{loc:Translate Fencers_Liability}" Style="{StaticResource Caption}"
                                                VerticalOptions="Center" />
                                         <Grid Grid.Row="3" Grid.Column="1" VerticalOptions="Center"
                                               HorizontalOptions="End">
@@ -223,7 +224,7 @@
                                             </Label>
                                         </Grid>
 
-                                        <Label Grid.Row="4" Grid.Column="0" Text="Payment" Style="{StaticResource Caption}"
+                                        <Label Grid.Row="4" Grid.Column="0" Text="{loc:Translate Fencers_Payment}" Style="{StaticResource Caption}"
                                                VerticalOptions="Center" />
                                         <Label Grid.Row="4" Grid.Column="1"
                                                Text="{Binding PaymentStatusText}"
@@ -254,7 +255,7 @@
                                                          IsVisible="{Binding HasUnpaidMonths}">
                                         <BoxView HeightRequest="1"
                                                  Color="{StaticResource Wine}" Opacity="0.2" />
-                                        <Label Text="Months with missing payment"
+                                        <Label Text="{loc:Translate Fencers_MonthsMissingPayment}"
                                                Style="{StaticResource Caption}" />
                                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding UnpaidMonths}"
                                                              Spacing="2">
@@ -281,13 +282,13 @@
                                     StrokeThickness="0" StrokeShape="RoundRectangle 10"
                                     Padding="14">
                                 <VerticalStackLayout Spacing="12">
-                                    <Label Text="Activity" Style="{StaticResource H2}" />
+                                    <Label Text="{loc:Translate Fencers_Activity}" Style="{StaticResource H2}" />
 
                                     <Grid ColumnDefinitions="120,*" ColumnSpacing="10">
-                                        <Label Grid.Column="0" Text="HEMA Ratings"
+                                        <Label Grid.Column="0" Text="{loc:Translate Fencers_HemaRatings}"
                                                Style="{StaticResource Caption}" VerticalOptions="Center" />
                                         <Button Grid.Column="1"
-                                                Text="Open profile"
+                                                Text="{loc:Translate Fencers_OpenProfile}"
                                                 HeightRequest="36" Padding="14,0"
                                                 FontSize="13"
                                                 HorizontalOptions="End"
@@ -295,7 +296,7 @@
                                                 TextColor="{StaticResource HemaRatingsText}"
                                                 IsVisible="{Binding HasHemaRatingsProfile}"
                                                 Clicked="OnOpenSelectedHemaRatingsTapped" />
-                                        <Label Grid.Column="1" Text="Not yet added by Fencer"
+                                        <Label Grid.Column="1" Text="{loc:Translate Fencers_NotYetAddedByFencer}"
                                                Style="{StaticResource Caption}"
                                                HorizontalOptions="End"
                                                IsVisible="{Binding HasHemaRatingsProfile, Converter={StaticResource InverseBoolConverter}}" />
@@ -309,7 +310,7 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <Label Grid.Row="0" Grid.Column="0" Text="Average attendance"
+                                        <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Fencers_AverageAttendance}"
                                                Style="{StaticResource Caption}" VerticalOptions="Center" />
                                         <Label Grid.Row="0" Grid.Column="1" Text="{Binding AverageAttendanceText}"
                                                FontAttributes="Bold" VerticalOptions="Center"
@@ -317,7 +318,7 @@
                                                HorizontalTextAlignment="End"
                                                LineBreakMode="TailTruncation" />
 
-                                        <Label Grid.Row="1" Grid.Column="0" Text="Most in one month"
+                                        <Label Grid.Row="1" Grid.Column="0" Text="{loc:Translate Fencers_MostInOneMonth}"
                                                Style="{StaticResource Caption}" VerticalOptions="Center" />
                                         <Label Grid.Row="1" Grid.Column="1" Text="{Binding MostAttendanceText}"
                                                FontAttributes="Bold" VerticalOptions="Center"
@@ -325,14 +326,14 @@
                                                HorizontalTextAlignment="End"
                                                LineBreakMode="TailTruncation" />
 
-                                        <Label Grid.Row="2" Grid.Column="0" Text="1 on 1 received"
+                                        <Label Grid.Row="2" Grid.Column="0" Text="{loc:Translate Fencers_OneOnOneReceived}"
                                                Style="{StaticResource Caption}" VerticalOptions="Center" />
                                         <Label Grid.Row="2" Grid.Column="1" Text="{Binding OneOnOneReceived}"
                                                FontAttributes="Bold" VerticalOptions="Center"
                                                HorizontalOptions="End"
                                                HorizontalTextAlignment="End" />
 
-                                        <Label Grid.Row="3" Grid.Column="0" Text="1 on 1 given"
+                                        <Label Grid.Row="3" Grid.Column="0" Text="{loc:Translate Fencers_OneOnOneGiven}"
                                                Style="{StaticResource Caption}" VerticalOptions="Center"
                                                IsVisible="{Binding ShowOneOnOneGiven}" />
                                         <Label Grid.Row="3" Grid.Column="1" Text="{Binding OneOnOneGiven}"
@@ -349,7 +350,7 @@
 
                                     <!-- Active months -->
                                     <Grid ColumnDefinitions="120,*" ColumnSpacing="10">
-                                        <Label Grid.Column="0" Text="Active months"
+                                        <Label Grid.Column="0" Text="{loc:Translate Fencers_ActiveMonths}"
                                                Style="{StaticResource Caption}"
                                                VerticalOptions="Start" />
                                         <Label Grid.Column="1" Text="{Binding ActiveMonthsText}"
@@ -361,9 +362,9 @@
 
                                     <!-- Recent trainings -->
                                     <VerticalStackLayout Spacing="6">
-                                        <Label Text="Recent trainings" Style="{StaticResource Caption}" />
+                                        <Label Text="{loc:Translate Fencers_RecentTrainings}" Style="{StaticResource Caption}" />
 
-                                        <Label Text="No trainings attended yet."
+                                        <Label Text="{loc:Translate Fencers_NoTrainingsYet}"
                                                Style="{StaticResource Caption}"
                                                IsVisible="{Binding HasRecentSessions, Converter={StaticResource InverseBoolConverter}}" />
 
@@ -398,9 +399,9 @@
                                     Padding="14"
                                     IsVisible="{Binding ShowPaymentHistory}">
                                 <VerticalStackLayout Spacing="12">
-                                    <Label Text="Payment History" Style="{StaticResource H2}" />
+                                    <Label Text="{loc:Translate Fencers_PaymentHistory}" Style="{StaticResource H2}" />
 
-                                    <Label Text="No payments recorded yet."
+                                    <Label Text="{loc:Translate Fencers_NoPaymentsYet}"
                                            Style="{StaticResource Caption}"
                                            IsVisible="{Binding HasPaymentHistory, Converter={StaticResource InverseBoolConverter}}" />
 
@@ -457,7 +458,7 @@
                             </Border>
 
                             <!-- Promote action -->
-                            <Button Text="Promote to instructor"
+                            <Button Text="{loc:Translate Fencers_PromoteToInstructor}"
                                     Margin="16,0,16,16"
                                     Style="{StaticResource SecondaryButton}"
                                     Clicked="OnPromoteClicked"
@@ -477,7 +478,7 @@
             <ActivityIndicator IsRunning="{Binding IsLoading}"
                                Color="{StaticResource Wine}"
                                WidthRequest="48" HeightRequest="48" />
-            <Label Text="Loading..." TextColor="{StaticResource Wine}" FontAttributes="Bold" />
+            <Label Text="{loc:Translate Fencers_LoadingDots}" TextColor="{StaticResource Wine}" FontAttributes="Bold" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

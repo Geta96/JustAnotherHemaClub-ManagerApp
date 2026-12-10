@@ -22,10 +22,19 @@ public partial class WeeklyRuleRow : ObservableObject
     [ObservableProperty] private bool isExpanded;
     public string ExpandGlyph => IsExpanded ? "▾" : "▸";
 
-    public string DayName => Rule.DayOfWeek.ToString();
+    public string DayName => FullDayName(Rule.DayOfWeek);
+
+    public static string FullDayName(DayOfWeek day)
+    {
+        var culture = Translations.CurrentLanguage == AppLanguage.Hungarian
+            ? new System.Globalization.CultureInfo("hu-HU")
+            : System.Globalization.CultureInfo.InvariantCulture;
+        return culture.DateTimeFormat.GetDayName(day);
+    }
+
     public string Summary =>
-        $"Every {Rule.DayOfWeek} {TimeOfDay:hh\\:mm}–{EndTimeOfDay:hh\\:mm}" +
-        (HasEndDate ? $" until {EndDate:yyyy-MM-dd}" : "");
+        string.Format(Translations.T("Trainings_EveryDayTime"), DayName, TimeOfDay.ToString(@"hh\:mm"), EndTimeOfDay.ToString(@"hh\:mm")) +
+        (HasEndDate ? " " + string.Format(Translations.T("Trainings_Until"), EndDate.ToString("yyyy-MM-dd")) : "");
 
     public WeeklyRuleRow(RecurringTrainingRule r)
     {
@@ -140,10 +149,9 @@ public partial class WeeklyViewModel : ObservableObject
         if (row is null || !IsLoggedInInstructor) return;
 
         var ok = await _dialogs.ConfirmAsync(
-            "Delete recurring training",
-            $"Stop the weekly {row.Rule.DayOfWeek} training at {row.TimeOfDay:hh\\:mm}?\n" +
-            "Existing past sessions are kept; only future auto-creation stops.",
-            "Delete", "Cancel");
+            Translations.T("Trainings_DeleteRecurringTitle"),
+            string.Format(Translations.T("Trainings_DeleteRecurringBody"), row.Rule.DayOfWeek, row.TimeOfDay.ToString(@"hh\:mm")),
+            Translations.T("Trainings_Delete"), Translations.T("Common_Cancel"));
         if (!ok) return;
 
         await _sheets.DeleteRecurringTrainingAsync(row.Rule.Id);

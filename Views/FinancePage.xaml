@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
              xmlns:m="clr-namespace:JustAnotherHemaClub.Models;assembly=JustAnotherHemaClub.Core"
              xmlns:sel="clr-namespace:JustAnotherHemaClub.Selectors"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.FinancePage"
              x:Name="FinancePageRoot"
              x:DataType="vm:FinanceViewModel"
@@ -11,7 +12,7 @@
 
     <Shell.TitleView>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Fill">
-            <Label Grid.Column="0" Text="Finance" Style="{StaticResource HeaderTitle}" />
+            <Label Grid.Column="0" Text="{loc:Translate Finance_Title}" Style="{StaticResource HeaderTitle}" />
             <Label Grid.Column="1" Style="{StaticResource HeaderRefreshIcon}">
                 <Label.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnRefreshTapped" />
@@ -33,13 +34,13 @@
                         Margin="16,8,16,0"
                         IsVisible="{Binding Vm.ShowPersonalSummary}">
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="My payments" Style="{StaticResource H2}" />
+                        <Label Text="{loc:Translate Finance_MyPayments}" Style="{StaticResource H2}" />
 
                         <HorizontalStackLayout Spacing="8" VerticalOptions="Center"
                                                IsVisible="{Binding Vm.PersonalAllPaid}">
                             <Label Text="✓" FontSize="22" FontAttributes="Bold"
                                    TextColor="#1F8A2E" VerticalOptions="Center" />
-                            <Label Text="All payed up. Thank you!"
+                            <Label Text="{loc:Translate Finance_AllPaidUp}"
                                    FontAttributes="Bold"
                                    TextColor="#1F8A2E"
                                    VerticalOptions="Center" />
@@ -71,7 +72,7 @@
                         Margin="16,8,16,0"
                         IsVisible="{Binding Vm.ShowFencerFilter}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalOptions="Center">
-                        <Label Grid.Column="0" Text="Show fencer:" FontAttributes="Bold"
+                        <Label Grid.Column="0" Text="{loc:Translate Finance_ShowFencer}" FontAttributes="Bold"
                                TextColor="{StaticResource Wine}" VerticalOptions="Center" />
                         <Picker Grid.Column="1"
                                 ItemsSource="{Binding Vm.FencerFilterOptions}"
@@ -108,7 +109,7 @@
                                          only inflate for EXPANDED months that are on screen. -->
                                     <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="12">
 
-                                        <Label Text="Dues" FontAttributes="Bold" TextColor="{StaticResource Wine}" />
+                                        <Label Text="{loc:Translate Finance_Dues}" FontAttributes="Bold" TextColor="{StaticResource Wine}" />
 
                                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Dues}" Spacing="6">
                                             <BindableLayout.ItemTemplate>
@@ -139,7 +140,7 @@
 
                                                                 <!-- Exactly paid: outstanding=0 AND no overpayment. -->
                                                                 <Label Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
-                                                                       Text="✓ Paid"
+                                                                       Text="{loc:Translate Finance_PaidGlyph}"
                                                                        IsVisible="{Binding IsExactlyPaid}"
                                                                        TextColor="#1F8A2E" FontAttributes="Bold" FontSize="18"
                                                                        VerticalOptions="Center" />
@@ -219,9 +220,9 @@
                                         <!-- ===== Expenses (cards: date+description left, amount right) ===== -->
                                         <Grid ColumnDefinitions="*,Auto"
                                               IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:FinanceTab}}, Path=Vm.ShowExpensesAndIncomes}">
-                                            <Label Grid.Column="0" Text="Expenses" FontAttributes="Bold"
+                                            <Label Grid.Column="0" Text="{loc:Translate Finance_Expenses}" FontAttributes="Bold"
                                                    TextColor="{StaticResource Wine}" VerticalOptions="Center" />
-                                            <Button Grid.Column="1" Text="Add"
+                                            <Button Grid.Column="1" Text="{loc:Translate Finance_AddExpense}"
                                                     HeightRequest="34" Padding="14,0" FontSize="13"
                                                     BackgroundColor="{StaticResource Muted}"
                                                     TextColor="{StaticResource Cream}"
@@ -230,18 +231,18 @@
                                         </Grid>
 
                                         <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAddingExpense}">
-                                            <Label Text="Add expense" FontAttributes="Bold"
+                                            <Label Text="{loc:Translate Finance_AddExpenseTitle}" FontAttributes="Bold"
                                                    TextColor="{StaticResource Wine}" />
-                                            <Entry Placeholder="Category" Text="{Binding NewExpenseCategory}" />
-                                            <Entry Placeholder="Description" Text="{Binding NewExpenseDescription}" />
-                                            <Entry Placeholder="Amount" Keyboard="Numeric" Text="{Binding NewExpenseAmount}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Category}" Text="{Binding NewExpenseCategory}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Description}" Text="{Binding NewExpenseDescription}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Amount}" Keyboard="Numeric" Text="{Binding NewExpenseAmount}" />
 
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                                <Button Grid.Column="0" Text="Cancel"
+                                                <Button Grid.Column="0" Text="{loc:Translate Common_Cancel}"
                                                         BackgroundColor="{StaticResource Wine}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding CancelAddExpenseCommand}" />
-                                                <Button Grid.Column="1" Text="Save"
+                                                <Button Grid.Column="1" Text="{loc:Translate Common_Save}"
                                                         BackgroundColor="{StaticResource Muted}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:FinanceTab}}, Path=Vm.AddExpenseCommand}"
@@ -282,9 +283,9 @@
                                         <!-- ===== Income (one-off, non-dues): donations, gear sales, fencers paying for extras. ===== -->
                                         <Grid ColumnDefinitions="*,Auto"
                                               IsVisible="{Binding Source={RelativeSource AncestorType={x:Type vm:FinanceTab}}, Path=Vm.ShowExpensesAndIncomes}">
-                                            <Label Grid.Column="0" Text="Income" FontAttributes="Bold"
+                                            <Label Grid.Column="0" Text="{loc:Translate Finance_Income}" FontAttributes="Bold"
                                                    TextColor="{StaticResource Wine}" VerticalOptions="Center" />
-                                            <Button Grid.Column="1" Text="Add"
+                                            <Button Grid.Column="1" Text="{loc:Translate Finance_AddExpense}"
                                                     HeightRequest="34" Padding="14,0" FontSize="13"
                                                     BackgroundColor="#476FB5"
                                                     TextColor="{StaticResource Cream}"
@@ -293,18 +294,18 @@
                                         </Grid>
 
                                         <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAddingIncome}">
-                                            <Label Text="Add income" FontAttributes="Bold"
+                                            <Label Text="{loc:Translate Finance_AddIncomeTitle}" FontAttributes="Bold"
                                                    TextColor="{StaticResource Wine}" />
-                                            <Entry Placeholder="Category" Text="{Binding NewIncomeCategory}" />
-                                            <Entry Placeholder="Description" Text="{Binding NewIncomeDescription}" />
-                                            <Entry Placeholder="Amount" Keyboard="Numeric" Text="{Binding NewIncomeAmount}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Category}" Text="{Binding NewIncomeCategory}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Description}" Text="{Binding NewIncomeDescription}" />
+                                            <Entry Placeholder="{loc:Translate Finance_Amount}" Keyboard="Numeric" Text="{Binding NewIncomeAmount}" />
 
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                                <Button Grid.Column="0" Text="Cancel"
+                                                <Button Grid.Column="0" Text="{loc:Translate Common_Cancel}"
                                                         BackgroundColor="{StaticResource Wine}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding CancelAddIncomeCommand}" />
-                                                <Button Grid.Column="1" Text="Save"
+                                                <Button Grid.Column="1" Text="{loc:Translate Common_Save}"
                                                         BackgroundColor="#476FB5"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:FinanceTab}}, Path=Vm.AddIncomeCommand}"
@@ -360,31 +361,31 @@
                             <Label Text="{Binding Vm.Year, StringFormat='{0}'}" Style="{StaticResource H2}" />
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
                                 <VerticalStackLayout Grid.Row="0" Grid.Column="0">
-                                    <Label Text="Income" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Income}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.YearIncome, StringFormat='{0:N0}'}"
                                            FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Slate}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="0" Grid.Column="1">
-                                    <Label Text="Expenses" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Expenses}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.YearExpenses, StringFormat='{0:N0}'}"
                                            FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Wine}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="1" Grid.Column="0">
-                                    <Label Text="Unpaid dues" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_UnpaidDues}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.YearUnpaid, StringFormat='{0:N0}'}"
                                            FontSize="18" FontAttributes="Bold" TextColor="{StaticResource DangerRed}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
-                                    <Label Text="Balance" Style="{StaticResource Caption}"/>
+                                    <Label Text="{loc:Translate Finance_Balance}" Style="{StaticResource Caption}"/>
                                     <Label Text="{Binding Vm.YearBalance, StringFormat='{0:N0}'}"
                                            FontSize="30" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="3" Grid.Column="0">
-                                    <Label Text="Sessions" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Sessions}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.YearSessions}" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="3" Grid.Column="1">
-                                    <Label Text="Avg attendance" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_AvgAttendance}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.YearAvgAttendance, StringFormat='{0:N2}'}" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                             </Grid>
@@ -401,38 +402,38 @@
                 <VerticalStackLayout Padding="16,8,16,16" Spacing="14">
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="All time" Style="{StaticResource H2}" />
+                            <Label Text="{loc:Translate Finance_AllTime}" Style="{StaticResource H2}" />
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
                                 <VerticalStackLayout Grid.Row="0" Grid.Column="0">
-                                    <Label Text="Income" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Income}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.AllTimeIncome, StringFormat='{0:N0}'}"
                                            FontSize="20" FontAttributes="Bold" TextColor="{StaticResource Slate}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="0" Grid.Column="1">
-                                    <Label Text="Expenses" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Expenses}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.AllTimeExpenses, StringFormat='{0:N0}'}"
                                            FontSize="20" FontAttributes="Bold" TextColor="{StaticResource Wine}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="1" Grid.Column="0">
-                                    <Label Text="Unpaid dues" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_UnpaidDues}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.AllTimeUnpaid, StringFormat='{0:N0}'}"
                                            FontSize="20" FontAttributes="Bold" TextColor="{StaticResource DangerRed}" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
-                                    <Label Text="Balance" Style="{StaticResource Caption}"/>
+                                    <Label Text="{loc:Translate Finance_Balance}" Style="{StaticResource Caption}"/>
                                     <Label Text="{Binding Vm.AllTimeBalance, StringFormat='{0:N0}'}"
                                            FontSize="30" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="3" Grid.Column="0">
-                                    <Label Text="Sessions" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_Sessions}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.AllTimeSessions}" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                                 <VerticalStackLayout Grid.Row="3" Grid.Column="1">
-                                    <Label Text="Avg attendance" Style="{StaticResource Caption}" />
+                                    <Label Text="{loc:Translate Finance_AvgAttendance}" Style="{StaticResource Caption}" />
                                     <Label Text="{Binding Vm.AllTimeAvgAttendance, StringFormat='{0:N2}'}" FontAttributes="Bold" />
                                 </VerticalStackLayout>
                             </Grid>
-                            <Label Text="{Binding Vm.ActiveFencers, StringFormat='Active fencers: {0}'}"
+                            <Label Text="{Binding Vm.ActiveFencers, StringFormat='{0}'}"
                                    Style="{StaticResource Caption}" />
                         </VerticalStackLayout>
                     </Border>
@@ -449,46 +450,46 @@
                     <!-- Add new price rule -->
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="8">
-                            <Button Text="Add Price Rule"
+                            <Button Text="{loc:Translate Finance_AddPriceRule}"
                                     BackgroundColor="#476FB5"
                                     TextColor="{StaticResource Cream}"
                                     IsVisible="{Binding Vm.PricesVm.IsAddingRule, Converter={StaticResource InverseBoolConverter}}"
                                     Command="{Binding Vm.PricesVm.BeginAddRuleCommand}" />
 
                             <VerticalStackLayout Spacing="8" IsVisible="{Binding Vm.PricesVm.IsAddingRule}">
-                                <Label Text="New price rule" FontAttributes="Bold"
+                                <Label Text="{loc:Translate Finance_NewPriceRule}" FontAttributes="Bold"
                                        TextColor="{StaticResource Wine}" />
 
-                                <Label Text="Applies to" Style="{StaticResource Caption}" />
+                                <Label Text="{loc:Translate Finance_AppliesTo}" Style="{StaticResource Caption}" />
                                 <Picker ItemsSource="{Binding Vm.PricesVm.SessionCountOptions}"
                                         SelectedIndex="{Binding Vm.PricesVm.NewSessionCountIndex, Mode=TwoWay}" />
 
-                                <Label Text="Tip: a custom period pass charges the full price once for anyone who attends at least once between the start and end dates (end date required)."
+                                <Label Text="{loc:Translate Finance_CustomPeriodTip}"
                                        Style="{StaticResource Caption}" />
 
-                                <Label Text="Full price (Ft)" Style="{StaticResource Caption}" />
+                                <Label Text="{loc:Translate Finance_FullPrice}" Style="{StaticResource Caption}" />
                                 <Entry Keyboard="Numeric" Text="{Binding Vm.PricesVm.NewFullPrice}" />
 
-                                <Label Text="Student price (Ft) — discounted price made made for students"
+                                <Label Text="{loc:Translate Finance_StudentPriceHint}"
                                        Style="{StaticResource Caption}" />
                                 <Entry Keyboard="Numeric" Text="{Binding Vm.PricesVm.NewStudentPrice}" />
 
-                                <Label Text="Start date" Style="{StaticResource Caption}" />
+                                <Label Text="{loc:Translate Finance_StartDate}" Style="{StaticResource Caption}" />
                                 <DatePicker Date="{Binding Vm.PricesVm.NewStartDate}" />
 
                                 <HorizontalStackLayout Spacing="8">
                                     <CheckBox IsChecked="{Binding Vm.PricesVm.NewHasEndDate}" />
-                                    <Label Text="Has end date" VerticalOptions="Center" />
+                                    <Label Text="{loc:Translate Finance_HasEndDate}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                                 <DatePicker Date="{Binding Vm.PricesVm.NewEndDate}"
                                             IsVisible="{Binding Vm.PricesVm.NewHasEndDate}" />
 
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                    <Button Grid.Column="0" Text="Cancel"
+                                    <Button Grid.Column="0" Text="{loc:Translate Common_Cancel}"
                                             BackgroundColor="{StaticResource Wine}"
                                             TextColor="{StaticResource Cream}"
                                             Command="{Binding Vm.PricesVm.CancelAddRuleCommand}" />
-                                    <Button Grid.Column="1" Text="Save"
+                                    <Button Grid.Column="1" Text="{loc:Translate Common_Save}"
                                             BackgroundColor="#476FB5"
                                             TextColor="{StaticResource Cream}"
                                             Command="{Binding Vm.PricesVm.SaveNewRuleCommand}" />
@@ -498,7 +499,7 @@
                     </Border>
 
                     <!-- Empty-state -->
-                    <Label Text="No price rules yet. Add one above (the app falls back to defaults until you do)."
+                    <Label Text="{loc:Translate Finance_NoPriceRules}"
                            IsVisible="{Binding Vm.PricesVm.HasNoRules}"
                            Style="{StaticResource Caption}" />
 
@@ -530,18 +531,18 @@
 
                                             <!-- Body -->
                                             <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="8">
-                                                <Label Text="Full price (Ft)" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Finance_FullPrice}" Style="{StaticResource Caption}" />
                                                 <Entry Keyboard="Numeric" Text="{Binding FullPrice}" />
 
-                                                <Label Text="Student price (Ft)" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Finance_StudentPrice}" Style="{StaticResource Caption}" />
                                                 <Entry Keyboard="Numeric" Text="{Binding StudentPrice}" />
 
-                                                <Label Text="Start date" Style="{StaticResource Caption}" />
+                                                <Label Text="{loc:Translate Finance_StartDate}" Style="{StaticResource Caption}" />
                                                 <DatePicker Date="{Binding StartDate}" />
 
                                                 <HorizontalStackLayout Spacing="8">
                                                     <CheckBox IsChecked="{Binding HasEndDate}" />
-                                                    <Label Text="Has end date" VerticalOptions="Center" />
+                                                    <Label Text="{loc:Translate Finance_HasEndDate}" VerticalOptions="Center" />
                                                 </HorizontalStackLayout>
                                                 <DatePicker Date="{Binding EndDate}"
                                                             IsVisible="{Binding HasEndDate}" />
@@ -550,16 +551,16 @@
                                                      window; an end date is required for them. -->
                                                 <HorizontalStackLayout Spacing="8">
                                                     <CheckBox IsChecked="{Binding IsCustomPeriod}" />
-                                                    <Label Text="Custom period (charge once for the whole window)"
+                                                    <Label Text="{loc:Translate Finance_CustomPeriodCheckbox}"
                                                            VerticalOptions="Center" LineBreakMode="WordWrap" />
                                                 </HorizontalStackLayout>
 
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                                    <Button Grid.Column="0" Text="Delete"
+                                                    <Button Grid.Column="0" Text="{loc:Translate Finance_Delete}"
                                                             BackgroundColor="{StaticResource DangerRed}"
                                                             TextColor="{StaticResource Cream}"
                                                             Command="{Binding DeleteCommand}" />
-                                                    <Button Grid.Column="1" Text="Save changes"
+                                                    <Button Grid.Column="1" Text="{loc:Translate Finance_SaveChanges}"
                                                             BackgroundColor="#476FB5"
                                                             TextColor="{StaticResource Cream}"
                                                             IsEnabled="{Binding IsDirty}"
@@ -599,7 +600,7 @@
         <!-- Tab buttons (instructor-only; member sees only the Monthly carousel page) -->
         <Grid Grid.Row="1" Padding="16,12,16,8" ColumnDefinitions="*,*,*,*" ColumnSpacing="6"
               IsVisible="{Binding IsLoggedInInstructor}">
-            <Button Grid.Column="0" Text="Monthly"
+            <Button Grid.Column="0" Text="{loc:Translate Finance_Tab_Monthly}"
                     Command="{Binding ShowMonthlyTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -610,7 +611,7 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="1" Text="Yearly"
+            <Button Grid.Column="1" Text="{loc:Translate Finance_Tab_Yearly}"
                     Command="{Binding ShowYearlyTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -621,7 +622,7 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="2" Text="All Time"
+            <Button Grid.Column="2" Text="{loc:Translate Finance_Tab_AllTime}"
                     Command="{Binding ShowAllTimeTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -632,7 +633,7 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="3" Text="Prices"
+            <Button Grid.Column="3" Text="{loc:Translate Finance_Tab_Prices}"
                     Command="{Binding ShowPricesTabCommand}"
                     BackgroundColor="{StaticResource CreamSoft}"
                     TextColor="{StaticResource Wine}">
@@ -672,7 +673,7 @@
             <ActivityIndicator IsRunning="{Binding IsLoading}"
                                Color="{StaticResource Wine}"
                                WidthRequest="48" HeightRequest="48" />
-            <Label Text="Loading..." TextColor="{StaticResource Wine}" FontAttributes="Bold" />
+            <Label Text="{loc:Translate Common_Loading}" TextColor="{StaticResource Wine}" FontAttributes="Bold" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -41,12 +41,16 @@ public partial class TrainingsViewModel : ObservableObject
     public DayOfWeek RecurringDayOfWeek => TrainingDate.DayOfWeek;
     public string RecurringSummary =>
         IsRecurring
-            ? $"Repeats every {RecurringDayOfWeek} {RecurringTime:hh\\:mm}–{RecurringEndTime:hh\\:mm}, starting {TrainingDate:yyyy-MM-dd}."
+            ? string.Format(Translations.T("Trainings_RepeatsEvery"),
+                WeeklyRuleRow.FullDayName(RecurringDayOfWeek),
+                RecurringTime.ToString(@"hh\:mm"),
+                RecurringEndTime.ToString(@"hh\:mm"),
+                TrainingDate.ToString("yyyy-MM-dd"))
             : "";
 
     public int SelectedCount => NewTrainingAttendees.Count(t => t.IsAttending);
     public string SelectedCountLabel =>
-        $"{SelectedCount} of {NewTrainingAttendees.Count} selected";
+        string.Format(Translations.T("Trainings_SelectedCount"), SelectedCount, NewTrainingAttendees.Count);
 
     public ObservableCollection<PastMonthVm> Months { get; } = new();
 
@@ -312,8 +316,8 @@ public partial class TrainingsViewModel : ObservableObject
             catch (Exception ex)
             {
                 await _dialogs.ShowAsync(
-                    "Recurring rule not saved",
-                    $"The training was created, but the weekly rule could not be saved:\n{ex.Message}");
+                    Translations.T("Trainings_RecurringNotSavedTitle"),
+                    string.Format(Translations.T("Trainings_RecurringNotSavedBody"), ex.Message));
             }
         }
 

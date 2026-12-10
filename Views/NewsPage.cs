@@ -13,10 +13,19 @@ public class NewsPage : ContentPage
         _vm = vm;
         _notificationSync = notificationSync;
         BindingContext = _vm;
-        Title = "News";
+        SetTranslatedText(this, TitleProperty, "News_Title");
 
         BuildUi();
     }
+
+    /// <summary>
+    /// Binds <paramref name="property"/> on <paramref name="target"/> to the
+    /// given <see cref="Translations"/> key via <see cref="LocalizationResourceManager"/>,
+    /// so code-built pages (no XAML) re-translate live on language switch just
+    /// like the <c>{loc:Translate}</c> markup extension does for XAML pages.
+    /// </summary>
+    private static void SetTranslatedText(BindableObject target, BindableProperty property, string key) =>
+        target.SetBinding(property, new Binding($"[{key}]", source: LocalizationResourceManager.Instance));
 
     private void BuildUi()
     {
@@ -42,8 +51,9 @@ public class NewsPage : ContentPage
             VerticalOptions = LayoutOptions.Fill
         };
 
-        var titleLabel = new Label { Text = "News", VerticalOptions = LayoutOptions.Center, TextColor = cream };
+        var titleLabel = new Label { VerticalOptions = LayoutOptions.Center, TextColor = cream };
         if (headerTitleStyle is not null) titleLabel.Style = headerTitleStyle;
+        SetTranslatedText(titleLabel, Label.TextProperty, "News_Title");
         headerGrid.Add(titleLabel, 0, 0);
 
         var refreshLabel = new Label { TextColor = cream };
@@ -70,8 +80,9 @@ public class NewsPage : ContentPage
             VerticalOptions = LayoutOptions.Center
         };
 
-        var createHeading = new Label { Text = "Create news", VerticalOptions = LayoutOptions.Center };
+        var createHeading = new Label { VerticalOptions = LayoutOptions.Center };
         if (h2Style is not null) createHeading.Style = h2Style;
+        SetTranslatedText(createHeading, Label.TextProperty, "News_CreateNews");
 
         var createChevron = new Label
         {
@@ -89,29 +100,32 @@ public class NewsPage : ContentPage
         createHeaderTap.SetBinding(TapGestureRecognizer.CommandProperty, nameof(NewsViewModel.ToggleCreateCommand));
         createHeaderRow.GestureRecognizers.Add(createHeaderTap);
 
-        var titleCap = new Label { Text = "Title" };
+        var titleCap = new Label();
         if (captionStyle is not null) titleCap.Style = captionStyle;
+        SetTranslatedText(titleCap, Label.TextProperty, "News_TitleField");
 
-        var titleEntry = new Entry { Placeholder = "News title" };
+        var titleEntry = new Entry();
+        SetTranslatedText(titleEntry, Entry.PlaceholderProperty, "News_TitlePlaceholder");
         titleEntry.SetBinding(Entry.TextProperty, new Binding(nameof(NewsViewModel.NewTitle), BindingMode.TwoWay));
 
-        var bodyCap = new Label { Text = "Body" };
+        var bodyCap = new Label();
         if (captionStyle is not null) bodyCap.Style = captionStyle;
+        SetTranslatedText(bodyCap, Label.TextProperty, "News_Body");
 
         var bodyEditor = new Editor
         {
-            Placeholder = "Write announcement...",
             AutoSize = EditorAutoSizeOption.TextChanges,
             MinimumHeightRequest = 80
         };
+        SetTranslatedText(bodyEditor, Editor.PlaceholderProperty, "News_BodyPlaceholder");
         bodyEditor.SetBinding(Editor.TextProperty, new Binding(nameof(NewsViewModel.NewBody), BindingMode.TwoWay));
 
         var publishBtn = new Button
         {
-            Text = "Publish",
             BackgroundColor = slate,
             TextColor = cream
         };
+        SetTranslatedText(publishBtn, Button.TextProperty, "News_Publish");
         publishBtn.SetBinding(Button.CommandProperty, nameof(NewsViewModel.CreateNewsCommand));
 
         var statusLbl = new Label();
@@ -144,8 +158,9 @@ public class NewsPage : ContentPage
         var emptyCard = new Border();
         if (cardStyle is not null) emptyCard.Style = cardStyle;
         emptyCard.SetBinding(IsVisibleProperty, nameof(NewsViewModel.HasNoNews));
-        var emptyLbl = new Label { Text = "No news yet." };
+        var emptyLbl = new Label();
         if (captionStyle is not null) emptyLbl.Style = captionStyle;
+        SetTranslatedText(emptyLbl, Label.TextProperty, "News_NoNews");
         emptyCard.Content = emptyLbl;
 
         // News cards list
@@ -200,17 +215,24 @@ public class NewsPage : ContentPage
 
             var authorLbl = new Label { VerticalOptions = LayoutOptions.Center };
             if (captionStyle is not null) authorLbl.Style = captionStyle;
-            authorLbl.SetBinding(Label.TextProperty, new Binding(nameof(NewsRow.AuthorName), stringFormat: "Posted by {0}"));
+            authorLbl.SetBinding(Label.TextProperty, new MultiBinding
+            {
+                Bindings = {
+                    new Binding($"[News_PostedBy]", source: LocalizationResourceManager.Instance),
+                    new Binding(nameof(NewsRow.AuthorName)),
+                },
+                Converter = new PostedByConverter(),
+            });
 
             var editBtn = new Button
             {
-                Text = "Edit",
                 BackgroundColor = slate,
                 TextColor = cream,
                 HeightRequest = 36,
                 Padding = new Thickness(12, 0),
                 IsVisible = _vm.IsInstructor
             };
+            SetTranslatedText(editBtn, Button.TextProperty, "News_Edit");
             editBtn.Clicked += (s, _) =>
             {
                 if (s is Button b && b.BindingContext is NewsRow r)
@@ -219,13 +241,13 @@ public class NewsPage : ContentPage
 
             var deleteBtn = new Button
             {
-                Text = "Delete",
                 BackgroundColor = danger,
                 TextColor = cream,
                 HeightRequest = 36,
                 Padding = new Thickness(12, 0),
                 IsVisible = _vm.IsInstructor
             };
+            SetTranslatedText(deleteBtn, Button.TextProperty, "News_Delete");
             deleteBtn.Clicked += async (s, _) =>
             {
                 if (s is Button b && b.BindingContext is NewsRow r)
@@ -244,21 +266,24 @@ public class NewsPage : ContentPage
             readStack.SetBinding(IsVisibleProperty, nameof(NewsRow.IsNotEditing));
 
             // --- Inline edit view (instructors only) ---
-            var editTitleCap = new Label { Text = "Title" };
+            var editTitleCap = new Label();
             if (captionStyle is not null) editTitleCap.Style = captionStyle;
+            SetTranslatedText(editTitleCap, Label.TextProperty, "News_TitleField");
 
-            var editTitleEntry = new Entry { Placeholder = "News title" };
+            var editTitleEntry = new Entry();
+            SetTranslatedText(editTitleEntry, Entry.PlaceholderProperty, "News_TitlePlaceholder");
             editTitleEntry.SetBinding(Entry.TextProperty, new Binding(nameof(NewsRow.EditTitle), BindingMode.TwoWay));
 
-            var editBodyCap = new Label { Text = "Body" };
+            var editBodyCap = new Label();
             if (captionStyle is not null) editBodyCap.Style = captionStyle;
+            SetTranslatedText(editBodyCap, Label.TextProperty, "News_Body");
 
             var editBodyEditor = new Editor
             {
-                Placeholder = "Write announcement...",
                 AutoSize = EditorAutoSizeOption.TextChanges,
                 MinimumHeightRequest = 80
             };
+            SetTranslatedText(editBodyEditor, Editor.PlaceholderProperty, "News_BodyPlaceholder");
             editBodyEditor.SetBinding(Editor.TextProperty, new Binding(nameof(NewsRow.EditBody), BindingMode.TwoWay));
 
             var editActions = new Grid
@@ -271,10 +296,10 @@ public class NewsPage : ContentPage
 
             var cancelBtn = new Button
             {
-                Text = "Cancel",
                 BackgroundColor = wine,
                 TextColor = cream
             };
+            SetTranslatedText(cancelBtn, Button.TextProperty, "Common_Cancel");
             cancelBtn.Clicked += (s, _) =>
             {
                 if (s is Button b && b.BindingContext is NewsRow r)
@@ -283,10 +308,10 @@ public class NewsPage : ContentPage
 
             var saveBtn = new Button
             {
-                Text = "Save",
                 BackgroundColor = slate,
                 TextColor = cream
             };
+            SetTranslatedText(saveBtn, Button.TextProperty, "Common_Save");
             saveBtn.Clicked += async (s, _) =>
             {
                 if (s is Button b && b.BindingContext is NewsRow r)
@@ -342,4 +367,23 @@ public class NewsPage : ContentPage
         Application.Current?.Resources.TryGetValue(key, out var value) == true && value is Style s
             ? s
             : null;
+}
+
+/// <summary>
+/// Formats the "Posted by {0}" string using the live-translated format template
+/// (values[0], e.g. from Translations key "News_PostedBy") and the author name
+/// (values[1]).
+/// </summary>
+internal sealed class PostedByConverter : IMultiValueConverter
+{
+    public object Convert(object?[] values, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+    {
+        var format = values.Length > 0 ? values[0] as string ?? "{0}" : "{0}";
+        var name = values.Length > 1 ? values[1] as string ?? "" : "";
+        try { return string.Format(format, name); }
+        catch { return name; }
+    }
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustAnotherHemaClub.Models;
+using JustAnotherHemaClub.Services;
 
 namespace JustAnotherHemaClub.ViewModels;
 
@@ -13,7 +14,7 @@ public class FencerSessionRow
 
     public FencerSessionRow(string topic, DateTime date)
     {
-        Topic = string.IsNullOrWhiteSpace(topic) ? "(no topic)" : topic;
+        Topic = string.IsNullOrWhiteSpace(topic) ? Translations.T("Fencers_NoTopic") : topic;
         Date = date;
     }
 }
@@ -73,7 +74,7 @@ public class FencerPaymentMonthGroup
 
     public string HeaderText =>
         $"{new DateTime(Year, Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture)}: " +
-        $"{SessionsAttended} session{(SessionsAttended == 1 ? "" : "s")}";
+        $"{SessionsAttended} {(SessionsAttended == 1 ? Translations.T("Finance_Session") : Translations.T("Stats_Sessions"))}";
 
 
     public FencerPaymentMonthGroup(int year, int month, int sessionsAttended,
@@ -157,7 +158,7 @@ public partial class FencerDetailsVm : ObservableObject
 
     public string ActiveMonthsText { get; }
     public bool HasActiveMonths => !string.IsNullOrWhiteSpace(ActiveMonthsText) &&
-                                   ActiveMonthsText != "—";
+                                   ActiveMonthsText != Translations.T("Dues_NoTier");
 
     public string AverageAttendanceText { get; }
     public string MostAttendanceText { get; }
@@ -179,9 +180,9 @@ public partial class FencerDetailsVm : ObservableObject
     public FencerDetailsVm(Fencer fencer, int sessionsThisMonth, decimal amountDue, bool isPaid)
         : this(fencer, sessionsThisMonth, amountDue, isPaid,
                recentSessions: Array.Empty<FencerSessionRow>(),
-               activeMonthsText: "—",
-               averageAttendanceText: "—",
-               mostAttendanceText: "—",
+               activeMonthsText: Translations.T("Dues_NoTier"),
+               averageAttendanceText: Translations.T("Dues_NoTier"),
+               mostAttendanceText: Translations.T("Dues_NoTier"),
                oneOnOneReceived: 0,
                oneOnOneGiven: 0)
     { }
@@ -196,7 +197,7 @@ public partial class FencerDetailsVm : ObservableObject
                            string mostAttendanceText,
                            int oneOnOneReceived,
                            int oneOnOneGiven,
-                           string paymentStatusText = "All payed up",
+                           string? paymentStatusText = null,
                            bool paymentAllPaid = true,
                            bool paymentDueThisMonth = false,
                            bool paymentArrears = false,
@@ -209,7 +210,7 @@ public partial class FencerDetailsVm : ObservableObject
         AmountDue = amountDue;
         IsPaid = isPaid;
 
-        PaymentStatusText = paymentStatusText;
+        PaymentStatusText = paymentStatusText ?? Translations.T("Fencers_AllPaidUp");
         PaymentAllPaid = paymentAllPaid;
         PaymentDueThisMonth = paymentDueThisMonth;
         PaymentArrears = paymentArrears;

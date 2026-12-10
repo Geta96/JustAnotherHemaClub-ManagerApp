@@ -235,7 +235,7 @@ public partial class FinanceViewModel : ObservableObject
                     .OrderByDescending(r => r.RequestedAtUtc))
                 {
                     PendingPaymentRequests.Add(new PaymentRequestRow(
-                        r, nameMap.GetValueOrDefault(r.FencerId, "Unknown")));
+                        r, nameMap.GetValueOrDefault(r.FencerId, Translations.T("Home_Unknown"))));
                 }
 
                 RequestFencerOptions.Clear();
@@ -254,7 +254,7 @@ public partial class FinanceViewModel : ObservableObject
                     .Take(10))
                 {
                     MyPaymentRequests.Add(new PaymentRequestRow(
-                        r, nameMap.GetValueOrDefault(r.FencerId, "Me")));
+                        r, nameMap.GetValueOrDefault(r.FencerId, Translations.T("Finance_Me"))));
                 }
             }
 
@@ -371,7 +371,7 @@ public partial class FinanceViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"[FinanceViewModel.LoadAsync] {ex}");
 
-            await _dialogs.ShowAsync("Couldn't load Finance", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Finance_LoadFailedTitle"), ex.Message);
         }
         finally { if (showSpinner) IsLoading = false; }
     }
@@ -593,7 +593,7 @@ public partial class FinanceViewModel : ObservableObject
     private static string BuildPricingSummary(IReadOnlyList<PriceRule> all)
     {
         if (all.Count == 0)
-            return "Pricing (defaults): 1 session 3 500 · 4 sessions 9 000 · monthly pass 12 000";
+            return Translations.T("Finance_PricingDefaults2");
 
         var activeToday = all
             .Where(r => r.IsActiveOn(DateTime.Today))
@@ -601,19 +601,19 @@ public partial class FinanceViewModel : ObservableObject
             .ToList();
 
         if (activeToday.Count == 0)
-            return "No active price rules for today — add one on the Prices tab.";
+            return Translations.T("Finance_NoActivePriceRules");
 
-        return "Pricing: " + string.Join(" · ", activeToday.Select(r => r.SessionCount switch
+        return Translations.T("Finance_PricingPrefix") + string.Join(" · ", activeToday.Select(r => r.SessionCount switch
         {
             0 when r.IsCustomPeriod =>
                 r.EndDate is { } e
-                    ? $"period pass {r.FullPrice:N0} (until {e:yyyy-MM-dd})"
-                    : $"period pass {r.FullPrice:N0}",
+                    ? string.Format(Translations.T("Finance_PeriodPassUntil"), r.FullPrice.ToString("N0"), e.ToString("yyyy-MM-dd"))
+                    : string.Format(Translations.T("Finance_PeriodPass"), r.FullPrice.ToString("N0")),
             0 => Math.Max(1, r.MonthCount) == 1
-                    ? $"monthly pass {r.FullPrice:N0}"
-                    : $"{Math.Max(1, r.MonthCount)} months pass {r.FullPrice:N0}",
-            1 => $"1 session {r.FullPrice:N0}",
-            _ => $"{r.SessionCount} sessions {r.FullPrice:N0}"
+                    ? string.Format(Translations.T("Finance_MonthlyPass"), r.FullPrice.ToString("N0"))
+                    : string.Format(Translations.T("Finance_MonthsPass"), Math.Max(1, r.MonthCount), r.FullPrice.ToString("N0")),
+            1 => string.Format(Translations.T("Finance_OneSession"), r.FullPrice.ToString("N0")),
+            _ => string.Format(Translations.T("Finance_NSessions"), r.SessionCount, r.FullPrice.ToString("N0"))
         }));
     }
 
@@ -639,15 +639,16 @@ public partial class FinanceViewModel : ObservableObject
         if (thisCovered && nextCovered) return "";
 
         static string Label(DateTime d) =>
-            d.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+            d.ToString("MMM yyyy",
+                Translations.CurrentLanguage == AppLanguage.Hungarian ? new CultureInfo("hu-HU") : CultureInfo.InvariantCulture);
 
         if (!thisCovered && !nextCovered)
-            return $"⚠ No active price rule for {Label(thisMonth)} or {Label(nextMonth)} — using default prices.";
+            return "⚠ " + string.Format(Translations.T("Finance_NoRuleBothMonths"), Label(thisMonth), Label(nextMonth));
 
         if (!thisCovered)
-            return $"⚠ No active price rule for {Label(thisMonth)} — using default prices.";
+            return "⚠ " + string.Format(Translations.T("Finance_NoRuleThisMonth"), Label(thisMonth));
 
-        return $"⚠ No active price rule for {Label(nextMonth)} — using default prices.";
+        return "⚠ " + string.Format(Translations.T("Finance_NoRuleNextMonth"), Label(nextMonth));
     }
 
     private void RecomputePersonalSummary()
@@ -671,8 +672,8 @@ public partial class FinanceViewModel : ObservableObject
         PersonalTotalDue = total;
         PersonalAllPaid = total <= 0;
         PersonalSummary = PersonalAllPaid
-            ? "All payed up. Thank you!"
-            : $"{total:N0} Ft is due.";
+            ? Translations.T("Finance_AllPaidUp")
+            : string.Format(Translations.T("Finance_AmountDue"), total.ToString("N0"));
     }
 
     [RelayCommand]
@@ -685,8 +686,8 @@ public partial class FinanceViewModel : ObservableObject
             var month = Months.FirstOrDefault(mvm => mvm.Dues.Contains(row));
             if (month is null)
             {
-                await _dialogs.ShowAsync("Mark paid failed",
-                    "Could not locate the month for this fencer row. Please refresh and try again.");
+                await _dialogs.ShowAsync(Translations.T("Finance_MarkPaidFailedTitle"),
+                    Translations.T("Finance_MarkPaidFailedBody"));
                 return;
             }
 
@@ -709,7 +710,7 @@ public partial class FinanceViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[FinanceViewModel.MarkPaidAsync] {ex}");
-            await _dialogs.ShowAsync("Mark paid failed", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Finance_MarkPaidFailedTitle"), ex.Message);
         }
     }
 
@@ -803,7 +804,7 @@ public partial class FinanceViewModel : ObservableObject
 
             // "Pay Custom Amount" is always available for safety.
             row.PaymentOptions.Add(new PaymentOptionVm(
-                "Pay Custom Amount…",
+                Translations.T("Finance_PayCustomAmountEllipsis"),
                 () => PromptCustomAmountAsync(row, month),
                 "primary"));
         }
@@ -815,7 +816,7 @@ public partial class FinanceViewModel : ObservableObject
                 var amount = opt.Amount;
                 var note = opt.MenuText;
                 var label = IsLoggedInInstructor
-                    ? $"Ask to accept: {opt.MenuText}"
+                    ? string.Format(Translations.T("Finance_AskToAcceptColon"), opt.MenuText)
                     : opt.MenuText;
                 row.PaymentOptions.Add(new PaymentOptionVm(
                     label,
@@ -824,7 +825,7 @@ public partial class FinanceViewModel : ObservableObject
             }
 
             row.PaymentOptions.Add(new PaymentOptionVm(
-                "Ask to accept custom amount…",
+                Translations.T("Finance_AskCustomAmountEllipsis"),
                 () => PromptCustomPaymentRequestAsync(row, month),
                 "primary"));
         }
@@ -834,10 +835,9 @@ public partial class FinanceViewModel : ObservableObject
 
     private async Task PromptCustomAmountAsync(FencerDueRow row, MonthFinanceVm month)
     {
-        var text = await _dialogs.PromptAsync("Custom amount",
-            $"Enter the amount to record for {row.Fencer.DisplayName} (Ft). " +
-            $"Use a negative value to refund/correct an overpayment:",
-            "Record", "Cancel");
+        var text = await _dialogs.PromptAsync(Translations.T("Finance_CustomAmountTitle"),
+            string.Format(Translations.T("Finance_CustomAmountPrompt"), row.Fencer.DisplayName),
+            Translations.T("Finance_Record"), Translations.T("Common_Cancel"));
 
         if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) &&
             !decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out amount))
@@ -882,28 +882,27 @@ public partial class FinanceViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[FinanceViewModel.RecordPaymentAsync] {ex}");
-            await _dialogs.ShowAsync("Payment failed", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Finance_PaymentFailedTitle"), ex.Message);
         }
     }
 
     private async Task PromptCustomPaymentRequestAsync(FencerDueRow row, MonthFinanceVm month)
     {
-        var text = await _dialogs.PromptAsync("Ask to accept payment",
-            $"Enter the amount paid for {month.Title} (Ft):",
-            "Send", "Cancel");
+        var text = await _dialogs.PromptAsync(Translations.T("Home_AskToAcceptPayment"),
+            string.Format(Translations.T("Home_RequestAmountPrompt"), month.Title),
+            Translations.T("Home_Send"), Translations.T("Common_Cancel"));
 
         if ((!decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) &&
              !decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out amount)) ||
             amount <= 0m)
             return;
 
-        await SubmitPresetPaymentRequestAsync(row, month, amount, "Custom amount");
+        await SubmitPresetPaymentRequestAsync(row, month, amount, Translations.T("Finance_CustomAmountNote"));
     }
 
-    private async Task SubmitPresetPaymentRequestAsync(FencerDueRow row, MonthFinanceVm month, decimal amount, string note)
+    public async Task SubmitPresetPaymentRequestAsync(FencerDueRow row, MonthFinanceVm month, decimal amount, string note)
     {
-        var me = _auth.CurrentFencer;
-        if (me is null || _auth.IsGuest || amount <= 0m) return;
+        if (row is null || amount <= 0) return;
 
         try
         {
@@ -913,18 +912,19 @@ public partial class FinanceViewModel : ObservableObject
                 Year = month.Year,
                 Month = month.Month,
                 Amount = amount,
-                Note = note,
+                Note = note.Trim(),
                 Status = PaymentRequestStatus.Pending,
-                RequestedByFencerId = me.Id,
+                RequestedByFencerId = _auth.CurrentFencer!.Id,
                 RequestedAtUtc = DateTime.UtcNow
             });
             _cache?.InvalidatePaymentRequests();
             await LoadAsync(showSpinner: true);
-            await _dialogs.ShowAsync("Request sent", $"Payment request for {amount:N0} Ft has been sent.");
+            await _dialogs.ShowAsync(Translations.T("Home_RequestSentTitle"),
+                string.Format(Translations.T("Home_RequestSentBody"), amount.ToString("N0")));
         }
         catch (Exception ex)
         {
-            await _dialogs.ShowAsync("Request failed", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Home_RequestFailedTitle"), ex.Message);
         }
     }
 
@@ -948,7 +948,7 @@ public partial class FinanceViewModel : ObservableObject
              !decimal.TryParse(RequestAmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out amount)) ||
             amount <= 0m)
         {
-            await _dialogs.ShowAsync("Invalid amount", "Please enter a positive amount in Ft.");
+            await _dialogs.ShowAsync(Translations.T("Finance_InvalidAmountTitle"), Translations.T("Finance_InvalidAmountBody"));
             return;
         }
 
@@ -975,11 +975,12 @@ public partial class FinanceViewModel : ObservableObject
             RequestNote = "";
             IsSendingPaymentRequest = false;
             await LoadAsync(showSpinner: true);
-            await _dialogs.ShowAsync("Request sent", $"Payment request for {amount:N0} Ft has been sent.");
+            await _dialogs.ShowAsync(Translations.T("Home_RequestSentTitle"),
+                string.Format(Translations.T("Home_RequestSentBody"), amount.ToString("N0")));
         }
         catch (Exception ex)
         {
-            await _dialogs.ShowAsync("Request failed", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Home_RequestFailedTitle"), ex.Message);
         }
     }
 
@@ -1002,7 +1003,7 @@ public partial class FinanceViewModel : ObservableObject
 
             if (fresh is null || fresh.Status != PaymentRequestStatus.Pending)
             {
-                await _dialogs.ShowAsync("Already handled", "This payment request was already reviewed.");
+                await _dialogs.ShowAsync(Translations.T("Home_AlreadyHandledTitle"), Translations.T("Home_AlreadyHandledBody"));
                 await LoadAsync(showSpinner: true);
                 return;
             }
@@ -1033,7 +1034,7 @@ public partial class FinanceViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await _dialogs.ShowAsync("Review failed", ex.Message);
+            await _dialogs.ShowAsync(Translations.T("Home_ReviewFailedTitle"), ex.Message);
         }
     }
 }

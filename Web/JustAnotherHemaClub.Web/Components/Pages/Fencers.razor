@@ -7,10 +7,11 @@
 @inject ICacheControl Cache
 @inject AuthService Auth
 @inject UserSession Session
+@inject ILanguageService Language
 
-<PageTitle>Fencers · JAHC Manager</PageTitle>
+<PageTitle>Fencers — JAHC Manager</PageTitle>
 
-<h1 class="page-title">Fencer profiles</h1>
+<h1 class="page-title">@T("Fencers_Title")</h1>
 
 @if (!string.IsNullOrEmpty(ResetResult))
 {
@@ -18,9 +19,9 @@
         <p class="payment-status ok">
             @(ResetResult switch
             {
-                "approved" => "Password reset approved.",
-                "rejected" => "Password reset rejected.",
-                _ => "This request was already handled."
+                "approved" => T("Fencers_PasswordResetApproved"),
+                "rejected" => T("Fencers_PasswordResetRejected"),
+                _ => T("Fencers_RequestAlreadyHandled")
             })
     </p>
 </section>
@@ -29,8 +30,8 @@
 @if (!_loading && Auth.IsLoggedInInstructor && _pendingResets.Count > 0)
 {
     <section class="card">
-        <h2 class="card-title">Pending password resets</h2>
-        <p class="muted">Approving makes the fencer's requested new password active immediately.</p>
+        <h2 class="card-title">@T("Fencers_PendingResets")</h2>
+        <p class="muted">@T("Fencers_ApprovingNote")</p>
         @foreach (var p in _pendingResets)
         {
             <div class="kv">
@@ -44,7 +45,7 @@
                     {
                         <br />
             
-                        <span class="muted">Requested @at.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        <span class="muted">@T("Fencers_Requested") @at.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
                     }
                 </span>
                 <span class="v">
@@ -52,13 +53,13 @@
                         <AntiforgeryToken />
                         <input type="hidden" name="fencerId" value="@p.Id" />
                         <input type="hidden" name="decision" value="approve" />
-                        <button class="attend-btn" type="submit">Approve</button>
+                        <button class="attend-btn" type="submit">@T("Fencers_Approve")</button>
                     </form>
                     <form method="post" action="/instructor/reset/review" style="display:inline">
                         <AntiforgeryToken />
                         <input type="hidden" name="fencerId" value="@p.Id" />
                         <input type="hidden" name="decision" value="reject" />
-                        <button class="undo-attend" type="submit">Reject</button>
+                        <button class="undo-attend" type="submit">@T("Fencers_Reject")</button>
                     </form>
                 </span>
             </div>
@@ -68,19 +69,19 @@
 
 @if (_loading)
 {
-    <section class="card"><p class="muted">Loading</p></section>
+    <section class="card"><p class="muted">@T("Fencers_Loading")</p></section>
 }
 else
 {
     <form method="get" action="/fencers" class="fencer-picker-bar">
-        <label class="fencer-picker-label" for="fencers-select">Fencer:</label>
+        <label class="fencer-picker-label" for="fencers-select">@T("Fencers_FencerLabel")</label>
         <select id="fencers-select" name="fencer" onchange="this.form.submit()">
             @foreach (var f in _fencers)
             {
                 <option value="@f.Id" selected="@(f.Id == _selectedId)">@f.Name</option>
             }
         </select>
-        <noscript><button class="attend-btn" type="submit">View</button></noscript>
+        <noscript><button class="attend-btn" type="submit">@T("Fencers_View")</button></noscript>
     </form>
 
     @if (_selected is { } sel)
@@ -100,15 +101,15 @@ else
             <div class="chip-row">
                 @if (sel.Active)
                 {
-                    <span class="chip chip-green">Active</span>
+                    <span class="chip chip-green">@T("Fencers_Active")</span>
                 }
                 @if (sel.IsStudent)
                 {
-                    <span class="chip chip-slate">Student · 60%</span>
+                    <span class="chip chip-slate">@T("Fencers_StudentPercent")</span>
                 }
                 @if (sel.IsInstructor)
                 {
-                    <span class="chip chip-wine">Instructor</span>
+                    <span class="chip chip-wine">@T("Fencers_Instructor")</span>
                 }
             </div>
 
@@ -116,25 +117,25 @@ else
             @if (Auth.IsLoggedInInstructor)
             {
                 <div class="detail-block">
-                    <div class="kv"><span class="k">Email</span><span class="v">@sel.Email</span></div>
-                    <div class="kv"><span class="k">Username</span><span class="v">@sel.Username</span></div>
+                    <div class="kv"><span class="k">@T("Fencers_Email")</span><span class="v">@sel.Email</span></div>
+                    <div class="kv"><span class="k">@T("Fencers_Username")</span><span class="v">@sel.Username</span></div>
                     <div class="kv">
-                        <span class="k">GDPR</span>
+                        <span class="k">@T("Fencers_Gdpr")</span>
                         <span class="v">@((MarkupString)(sel.GdprAccepted ? "&#10003;" : "&#10007;"))</span>
                     </div>
                     <div class="kv">
-                        <span class="k">Liability</span>
+                        <span class="k">@T("Fencers_Liability")</span>
                         <span class="v">@((MarkupString)(sel.LiabilityAccepted ? "&#10003;" : "&#10007;"))</span>
                     </div>
                     <div class="kv">
-                        <span class="k">Payment</span>
+                        <span class="k">@T("Fencers_Payment")</span>
                         <span class="v @_paymentClass">@_paymentText</span>
                     </div>
 
                     @if (_unpaidMonths.Count > 0)
                     {
                         <div class="subsection">
-                            <div class="sub-title">Months with missing payment</div>
+                            <div class="sub-title">@T("Fencers_MonthsMissingPayment")</div>
                             @foreach (var u in _unpaidMonths)
                             {
                                 <div class="kv">
@@ -149,37 +150,37 @@ else
 
             @* ---- Activity (everyone) ---- *@
             <div class="detail-block">
-                <h3 class="block-title">Activity</h3>
+                <h3 class="block-title">@T("Fencers_Activity")</h3>
 
                 <div class="kv">
-                    <span class="k">HEMA Ratings</span>
+                    <span class="k">@T("Fencers_HemaRatings")</span>
                     <span class="v">
                         @if (!string.IsNullOrWhiteSpace(sel.HemaRatingsUrl))
                         {
-                            <a class="hema-btn" href="@sel.HemaRatingsUrl" target="_blank" rel="noopener">Open profile</a>
+                            <a class="hema-btn" href="@sel.HemaRatingsUrl" target="_blank" rel="noopener">@T("Fencers_OpenProfile")</a>
                         }
                         else
                         {
-                            <span class="hema-ratings-not-linked">Not yet added by Fencer</span>
+                            <span class="hema-ratings-not-linked">@T("Fencers_NotYetAddedByFencer")</span>
                         }
                     </span>
                 </div>
 
-                <div class="kv"><span class="k">Average attendance</span><span class="v">@_averageAttendanceText</span></div>
-                <div class="kv"><span class="k">Most in one month</span><span class="v">@_mostAttendanceText</span></div>
-                <div class="kv"><span class="k">1 on 1 received</span><span class="v">@_oneOnOneReceived</span></div>
+                <div class="kv"><span class="k">@T("Fencers_AverageAttendance")</span><span class="v">@_averageAttendanceText</span></div>
+                <div class="kv"><span class="k">@T("Fencers_MostInOneMonth")</span><span class="v">@_mostAttendanceText</span></div>
+                <div class="kv"><span class="k">@T("Fencers_OneOnOneReceived")</span><span class="v">@_oneOnOneReceived</span></div>
                 @if (sel.IsInstructor)
                 {
-                    <div class="kv"><span class="k">1 on 1 given</span><span class="v">@_oneOnOneGiven</span></div>
+                    <div class="kv"><span class="k">@T("Fencers_OneOnOneGiven")</span><span class="v">@_oneOnOneGiven</span></div>
                 }
 
-                <div class="kv"><span class="k">Active months</span><span class="v">@_activeMonthsText</span></div>
+                <div class="kv"><span class="k">@T("Fencers_ActiveMonths")</span><span class="v">@_activeMonthsText</span></div>
 
                 <div class="subsection">
-                    <div class="sub-title">Recent trainings</div>
+                    <div class="sub-title">@T("Fencers_RecentTrainings")</div>
                     @if (_recentSessions.Count == 0)
                     {
-                        <p class="muted">No trainings attended yet.</p>
+                        <p class="muted">@T("Fencers_NoTrainingsYet")</p>
                     }
                     else
                     {
@@ -187,7 +188,7 @@ else
                         {
                             <div class="kv">
                                 <span class="k wine">@s.Date.ToString("yyyy-MM-dd (ddd)")</span>
-                                <span class="v">@(string.IsNullOrWhiteSpace(s.Topic) ? "(no topic)" : s.Topic)</span>
+                                <span class="v">@(string.IsNullOrWhiteSpace(s.Topic) ? T("Fencers_NoTopic") : s.Topic)</span>
                             </div>
                         }
                     }
@@ -198,10 +199,10 @@ else
             @if (_showPaymentHistory)
             {
                 <div class="detail-block">
-                    <h3 class="block-title">Payment History</h3>
+                    <h3 class="block-title">@T("Fencers_PaymentHistory")</h3>
                     @if (_paymentHistory.Count == 0)
                     {
-                        <p class="muted">No payments recorded yet.</p>
+                        <p class="muted">@T("Fencers_NoPaymentsYet")</p>
                     }
                     else
                     {
@@ -212,11 +213,11 @@ else
                                     @g.Header
                                     @if (g.IsPaidUp)
                                     {
-                                        <span class="paid-tick" title="Paid up">&#10003;</span>
+                                        <span class="paid-tick" title="@T("Fencers_PaidUp")">&#10003;</span>
                                     }
                                     else
                                     {
-                                        <span class="unpaid-cross" title="Not fully paid">&#10007;</span>
+                                        <span class="unpaid-cross" title="@T("Fencers_NotFullyPaid")">&#10007;</span>
                                     }
                                 </div>
                                 @foreach (var p in g.Payments)
@@ -237,7 +238,7 @@ else
             {
                 <form method="post" action="/fencers/promote" class="stack-form">
                     <input type="hidden" name="fencerId" value="@sel.Id" />
-                    <button class="attend-btn" type="submit">Promote to instructor</button>
+                    <button class="attend-btn" type="submit">@T("Fencers_PromoteToInstructor")</button>
                 </form>
             }
         </section>
@@ -245,6 +246,8 @@ else
 }
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "fencer")]
     private string? SelectedParam { get; set; }
 
@@ -405,10 +408,10 @@ else
                 (DuesCalculator.DescribeOverpayment(summary.ThisMonthEffectivePaid, summary.FinalCredit, fencer.IsStudent,
                     FencerDuesLedger.RulesForMonth(allRules, today.Year, today.Month)), "ok"),
             FencerDuesLedger.DuesStatus.DueThisMonth =>
-                ($"Due {summary.ThisMonthOutstanding:N0} Ft by the end of this month", "grey"),
+                (string.Format(T("Fencers_DueThisMonthByEnd"), summary.ThisMonthOutstanding.ToString("N0")), "grey"),
             FencerDuesLedger.DuesStatus.DueWithArrears =>
-                ($"Due {summary.TotalOutstanding:N0} Ft", "danger"),
-            _ => ("All payed up", "ok"),
+                (string.Format(T("Fencers_Due"), summary.TotalOutstanding.ToString("N0")), "danger"),
+            _ => (T("Fencers_AllPaidUp"), "ok"),
         };
 
         _unpaidMonths.Clear();

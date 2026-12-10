@@ -31,7 +31,8 @@ public partial class TrainingsHubPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Trainings", $"Failed to load this page.\n\n{ex.Message}", "OK");
+            await DisplayAlert(Translations.T("Trainings_Title"),
+                string.Format(Translations.T("Trainings_FailedToLoadPage"), ex.Message), "OK");
         }
     }
 
@@ -73,10 +74,10 @@ public partial class TrainingsHubPage : ContentPage
             return;
 
         var confirm = await DisplayAlert(
-            "Delete training",
-            $"Delete the training on {row.Training.Date:yyyy-MM-dd}? This cannot be undone.",
-            "Delete",
-            "Cancel");
+            Translations.T("Trainings_DeleteTrainingTitle"),
+            string.Format(Translations.T("Trainings_DeleteTrainingBody"), row.Training.Date.ToString("yyyy-MM-dd")),
+            Translations.T("Trainings_Delete"),
+            Translations.T("Common_Cancel"));
 
         if (!confirm) return;
 

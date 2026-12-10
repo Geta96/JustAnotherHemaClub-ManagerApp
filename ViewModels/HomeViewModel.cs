@@ -414,7 +414,7 @@ public partial class HomeViewModel : ObservableObject
                 topic = nextMaterialized!.Topic ?? "";
             }
 
-            NextLessonWhen  = $"{FormatFriendlyDay(whenStart)} at {whenStart:HH\\:mm}";
+            NextLessonWhen  = $"{FormatFriendlyDay(whenStart)} {Translations.T("Home_At")} {whenStart:HH\\:mm}";
             NextLessonTopic = topic;
 
             // Only offer Attend when we actually have something to attend against:
@@ -513,18 +513,18 @@ public partial class HomeViewModel : ObservableObject
                     break;
 
                 case FencerDuesLedger.DuesStatus.DueThisMonth:
-                    PaymentStatusText = $"Due {summary.ThisMonthOutstanding:0} by the end of this month";
+                    PaymentStatusText = string.Format(Translations.T("Home_DueThisMonth"), summary.ThisMonthOutstanding.ToString("0"));
                     PaymentStatusColor = PaymentGrey;
                     break;
 
                 case FencerDuesLedger.DuesStatus.DueWithArrears:
-                    PaymentStatusText = $"Due {summary.TotalOutstanding:0}";
+                    PaymentStatusText = string.Format(Translations.T("Home_DueWithArrears"), summary.TotalOutstanding.ToString("0"));
                     PaymentStatusColor = PaymentRed;
                     break;
 
                 case FencerDuesLedger.DuesStatus.AllPaid:
                 default:
-                    PaymentStatusText = "All payed up";
+                    PaymentStatusText = Translations.T("Home_AllPaidUp");
                     PaymentStatusColor = PaymentGreen;
                     break;
             }
@@ -562,7 +562,7 @@ public partial class HomeViewModel : ObservableObject
         }
 
         monthRow.PaymentOptions.Add(new PaymentOptionVm(
-            "Ask to accept custom amount…",
+            Translations.T("Home_CustomAmountEllipsis"),
             () => PromptHomeCustomPaymentRequestAsync(monthRow, year, month),
             "primary"));
     }
@@ -571,9 +571,9 @@ public partial class HomeViewModel : ObservableObject
     {
         if (_dialogs is null) return;
         var monthTitle = new DateTime(year, month, 1).ToString("yyyy MMMM", CultureInfo.InvariantCulture);
-        var text = await _dialogs.PromptAsync("Ask to accept payment",
-            $"Enter the amount paid for {monthTitle} (Ft):",
-            "Send", "Cancel");
+        var text = await _dialogs.PromptAsync(Translations.T("Home_AskToAcceptPayment"),
+            string.Format(Translations.T("Home_RequestAmountPrompt"), monthTitle),
+            Translations.T("Home_Send"), Translations.T("Common_Cancel"));
 
         if ((!decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) &&
              !decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out amount)) ||
@@ -605,12 +605,13 @@ public partial class HomeViewModel : ObservableObject
             monthRow.IsOptionsExpanded = false;
             await LoadPendingPaymentRequestsAsync();
             if (_dialogs is not null)
-                await _dialogs.ShowAsync("Request sent", $"Payment request for {amount:N0} Ft has been sent.");
+                await _dialogs.ShowAsync(Translations.T("Home_RequestSentTitle"),
+                    string.Format(Translations.T("Home_RequestSentBody"), amount.ToString("N0")));
         }
         catch (Exception ex)
         {
             if (_dialogs is not null)
-                await _dialogs.ShowAsync("Request failed", ex.Message);
+                await _dialogs.ShowAsync(Translations.T("Home_RequestFailedTitle"), ex.Message);
         }
     }
 
@@ -649,9 +650,11 @@ public partial class HomeViewModel : ObservableObject
         var day = when.Date;
         var today = DateTime.Today;
 
-        if (day == today) return "Today";
-        if (day == today.AddDays(1)) return "Tomorrow";
-        if (day < today.AddDays(7)) return day.ToString("dddd", CultureInfo.InvariantCulture);
+        if (day == today) return Translations.T("Home_Today");
+        if (day == today.AddDays(1)) return Translations.T("Home_Tomorrow");
+        if (day < today.AddDays(7)) return Translations.CurrentLanguage == AppLanguage.Hungarian
+            ? day.ToString("dddd", new CultureInfo("hu-HU"))
+            : day.ToString("dddd", CultureInfo.InvariantCulture);
         return day.ToString("d MMM", CultureInfo.InvariantCulture);
     }
 
@@ -740,7 +743,7 @@ public partial class HomeViewModel : ObservableObject
             News.Clear();
             foreach (var n in newsTask.Result.OrderByDescending(x => x.CreatedAtUtc))
             {
-                News.Add(new NewsRow(n, names.GetValueOrDefault(n.CreatedByFencerId, "Instructor")));
+                News.Add(new NewsRow(n, names.GetValueOrDefault(n.CreatedByFencerId, Translations.T("News_InstructorFallback"))));
             }
         }
         catch
@@ -773,8 +776,9 @@ public partial class HomeViewModel : ObservableObject
             }
 
             var header = pending.Count == 1
-                ? "1 fencer is waiting for a password reset approval:"
-                : $"{pending.Count} fencers are waiting for a password reset approval:";
+                ? Translations.T("Home_PendingResetWaiting1")
+                : string.Format(Translations.T("Home_PendingResetWaitingN"), pending.Count);
+
             PendingResetsText = header + "\n" + string.Join("\n", pending.Select(f =>
                 string.IsNullOrWhiteSpace(f.Username) ? $"• {f.DisplayName}" : $"• {f.DisplayName} (@{f.Username})"));
             HasPendingResets = true;
@@ -810,7 +814,7 @@ public partial class HomeViewModel : ObservableObject
                 .OrderByDescending(r => r.RequestedAtUtc))
             {
                 PendingPaymentRequests.Add(new PaymentRequestRow(
-                    r, nameMap.GetValueOrDefault(r.FencerId, "Unknown")));
+                    r, nameMap.GetValueOrDefault(r.FencerId, Translations.T("Home_Unknown"))));
             }
         }
         catch
@@ -841,7 +845,7 @@ public partial class HomeViewModel : ObservableObject
             if (fresh is null || fresh.Status != PaymentRequestStatus.Pending)
             {
                 if (_dialogs is not null)
-                    await _dialogs.ShowAsync("Already handled", "This payment request was already reviewed.");
+                    await _dialogs.ShowAsync(Translations.T("Home_AlreadyHandledTitle"), Translations.T("Home_AlreadyHandledBody"));
                 await LoadPendingPaymentRequestsAsync();
                 return;
             }
@@ -874,7 +878,7 @@ public partial class HomeViewModel : ObservableObject
         catch (Exception ex)
         {
             if (_dialogs is not null)
-                await _dialogs.ShowAsync("Review failed", ex.Message);
+                await _dialogs.ShowAsync(Translations.T("Home_ReviewFailedTitle"), ex.Message);
         }
     }
 }

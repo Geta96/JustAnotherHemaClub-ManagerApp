@@ -169,13 +169,13 @@ public partial class NewsViewModel : ObservableObject
             News.Clear();
             foreach (var n in newsTask.Result.OrderByDescending(x => x.CreatedAtUtc))
             {
-                var author = names.GetValueOrDefault(n.CreatedByFencerId, "Instructor");
+                var author = names.GetValueOrDefault(n.CreatedByFencerId, Translations.T("News_InstructorFallback"));
                 News.Add(new NewsRow(n, author));
             }
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Failed to load news: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("News_FailedToLoad"), ex.Message);
         }
         finally
         {
@@ -191,7 +191,7 @@ public partial class NewsViewModel : ObservableObject
         var body = (NewBody ?? "").Trim();
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(body))
         {
-            StatusMessage = "Title and body are required.";
+            StatusMessage = Translations.T("News_TitleBodyRequired");
             return;
         }
 
@@ -212,14 +212,14 @@ public partial class NewsViewModel : ObservableObject
             NewBody = "";
             IsCreateExpanded = false;
             await LoadAsync();
-            StatusMessage = "News published.";
+            StatusMessage = Translations.T("News_Published");
 
             if (_onNewsCreated is not null)
                 await _onNewsCreated();
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not publish news: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("News_CouldNotPublish"), ex.Message);
         }
     }
 
@@ -231,7 +231,7 @@ public partial class NewsViewModel : ObservableObject
         var body = (row.EditBody ?? "").Trim();
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(body))
         {
-            StatusMessage = "Title and body are required.";
+            StatusMessage = Translations.T("News_TitleBodyRequired");
             return;
         }
 
@@ -244,11 +244,11 @@ public partial class NewsViewModel : ObservableObject
             _cache.InvalidateNews();
             row.IsEditing = false;
             await LoadAsync();
-            StatusMessage = "News updated.";
+            StatusMessage = Translations.T("News_Updated");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not update news: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("News_CouldNotUpdate"), ex.Message);
         }
     }
 
@@ -261,11 +261,11 @@ public partial class NewsViewModel : ObservableObject
             await _sheets.DeleteNewsAsync(row.Item.Id);
             _cache.InvalidateNews();
             await LoadAsync();
-            StatusMessage = "News deleted.";
+            StatusMessage = Translations.T("News_Deleted");
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not delete news: {ex.Message}";
+            StatusMessage = string.Format(Translations.T("News_CouldNotDelete"), ex.Message);
         }
     }
 }

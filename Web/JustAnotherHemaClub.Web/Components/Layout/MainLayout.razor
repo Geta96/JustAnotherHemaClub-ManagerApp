@@ -2,8 +2,11 @@
 @implements IDisposable
 @using System.Reflection
 @using Microsoft.AspNetCore.Authorization
+@using JustAnotherHemaClub.Services
 @attribute [Authorize]
 @inject UserSession Session
+@inject ILanguageService Language
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 
 <div class="jahc-shell">
 
@@ -12,6 +15,13 @@
     <header class="topbar">
         <label class="hamburger" for="flyout-toggle" aria-label="Menu">☰</label>
         <span class="topbar-title">JAHC Manager</span>
+        <form method="post" action="/language/set" class="lang-toggle-form">
+            <input type="hidden" name="returnUrl" value="@CurrentPath" />
+            <input type="hidden" name="culture" value="@(IsHungarian ? "en" : "hu")" />
+            <button type="submit" class="lang-toggle" title="Change language">
+                <span class="flag-swatch @(IsHungarian ? "flag-gb" : "flag-hu")"></span>
+            </button>
+        </form>
     </header>
 
     <nav class="flyout">
@@ -25,27 +35,37 @@
         </div>
 
         <div class="flyout-items">
-            <NavItem Href="" Icon="⌂" Label="Home" />
-            <NavItem Href="news" Icon="✉" Label="News" />
-            <NavItem Href="trainings" Icon="⚔" Label="Trainings" />
-            <NavItem Href="finance" Icon="₣" Label="Finance" />
-            <NavItem Href="fencers" Icon="☰" Label="Fencers" />
+            <NavItem Href="" Icon="⌂" Label="@T("Nav_Home")" />
+            <NavItem Href="news" Icon="✉" Label="@T("Nav_News")" />
+            <NavItem Href="trainings" Icon="⚔" Label="@T("Nav_Trainings")" />
+            <NavItem Href="finance" Icon="₣" Label="@T("Nav_Finance")" />
+            <NavItem Href="fencers" Icon="☰" Label="@T("Nav_Fencers")" />
             @if (Session.IsInstructor)
             {
-                <NavItem Href="statistics" Icon="▦" Label="Statistics" />
+                <NavItem Href="statistics" Icon="▦" Label="@T("Nav_Statistics")" />
             }
-            <NavItem Href="tournaments" Icon="⚑" Label="Tournaments" />
-            <NavItem Href="profile" Icon="◉" Label="My Profile" />
+            <NavItem Href="tournaments" Icon="⚑" Label="@T("Nav_Tournaments")" />
+            <NavItem Href="profile" Icon="◉" Label="@T("Nav_Profile")" />
         </div>
 
         <form method="post" action="/auth/logout" class="logout-form">
             <button class="logout" type="submit">
                 <span class="nav-icon">⎋</span>
-                <span class="nav-label">Logout</span>
+                <span class="nav-label">@T("Nav_Logout")</span>
             </button>
         </form>
 
-        <div class="flyout-version">Version @AppVersion</div>
+        <form method="post" action="/language/set" class="flyout-lang-form">
+            <input type="hidden" name="returnUrl" value="@CurrentPath" />
+            <input type="hidden" name="culture" value="@(IsHungarian ? "en" : "hu")" />
+            <button class="flyout-lang" type="submit">
+                <span class="flag-swatch @(IsHungarian ? "flag-gb" : "flag-hu")"></span>
+                <span class="nav-label">@(IsHungarian ? "English" : "Magyar")</span>
+            </button>
+        </form>
+
+        <div class="flyout-version">@T("Common_Version") @AppVersion</div>
+
     </nav>
 
     <label class="scrim" for="flyout-toggle" aria-hidden="true"></label>
@@ -57,6 +77,13 @@
 
 @code {
     private static readonly string AppVersion = GetAppVersion();
+
+    private bool IsHungarian => Language.Current == AppLanguage.Hungarian;
+
+    private string T(string key) => Translations.T(Language.Current, key);
+
+    private string CurrentPath =>
+        HttpContextAccessor.HttpContext?.Request.Path.Value is { Length: > 0 } p ? p : "/";
 
     private static string GetAppVersion()
     {

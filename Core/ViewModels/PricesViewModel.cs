@@ -52,20 +52,20 @@ public partial class PriceRuleRow : ObservableObject
 
     public string TierName => (SessionCount, MonthCount) switch
     {
-        _ when IsCustomPeriod => "Custom period pass",
-        (0, 2) => "2-month unlimited pass",
-        (0, _) => "Unlimited monthly pass",
-        (1, _) => "Single-session ticket",
-        _      => $"{SessionCount}-session pass"
+        _ when IsCustomPeriod => Translations.T("Finance_TierCustomPeriodPass"),
+        (0, 2) => Translations.T("Finance_Tier2MonthPass"),
+        (0, _) => Translations.T("Finance_TierUnlimitedMonthlyPass"),
+        (1, _) => Translations.T("Finance_TierSingleSessionTicket"),
+        _      => string.Format(Translations.T("Finance_TierSessionPass"), SessionCount)
     };
 
     public string DateRange => HasEndDate
-        ? $"{StartDate:yyyy-MM-dd} → {EndDate:yyyy-MM-dd}"
-        : $"from {StartDate:yyyy-MM-dd}";
+        ? string.Format(Translations.T("Finance_DateRangeUntil"), StartDate.ToString("yyyy-MM-dd"), EndDate.ToString("yyyy-MM-dd"))
+        : string.Format(Translations.T("Finance_DateRangeFrom"), StartDate.ToString("yyyy-MM-dd"));
 
-    public string PriceSummary => $"{FullPrice:N0} Ft · students {StudentPrice:N0} Ft";
+    public string PriceSummary => $"{FullPrice:N0} Ft · " + string.Format(Translations.T("Finance_StudentsPrice"), StudentPrice.ToString("N0"));
 
-    public string ActiveBadge => IsActiveNow ? "● Active" : "○ Inactive";
+    public string ActiveBadge => IsActiveNow ? "● " + Translations.T("Finance_Active") : "○ " + Translations.T("Finance_Inactive");
 
     public PriceRuleRow(PriceRule r)
     {
@@ -176,7 +176,13 @@ public partial class PricesViewModel : ObservableObject
     //   2 → (0, 1)   unlimited (1 month)
     //   3 → (0, 2)   unlimited (2 months)
     public IReadOnlyList<string> SessionCountOptions { get; } =
-        new[] { "1 session", "4 sessions", "Unlimited (1 month)", "Custom period (unlimited)" };
+        new[]
+        {
+            Translations.T("Finance_Tier_1Session"),
+            Translations.T("Finance_Tier_4Sessions"),
+            Translations.T("Finance_Tier_UnlimitedMonth"),
+            Translations.T("Finance_Tier_CustomPeriod"),
+        };
 
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private bool isAddingRule;
@@ -262,7 +268,7 @@ public partial class PricesViewModel : ObservableObject
         if (!IsLoggedInInstructor) return;
         if (NewFullPrice <= 0)
         {
-            await ShowAsync("Cannot add price rule", "Please enter a full price greater than zero.");
+            await ShowAsync(Translations.T("Finance_CannotAddRuleTitle"), Translations.T("Finance_FullPriceRequired"));
             return;
         }
 
@@ -278,8 +284,8 @@ public partial class PricesViewModel : ObservableObject
         // a concrete end date to know where the period stops.
         if (isCustomPeriod && !NewHasEndDate)
         {
-            await ShowAsync("End date required",
-                "A custom period pass needs an end date — tick \"Has end date\" and pick when the period ends.");
+            await ShowAsync(Translations.T("Finance_EndDateRequiredTitle"),
+                Translations.T("Finance_EndDateRequiredBody"));
             return;
         }
 
@@ -306,8 +312,8 @@ public partial class PricesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await ShowAsync("Could not save price rule",
-                $"{ex.Message}\n\nMake sure a sheet tab named 'Prices' exists with the expected columns.");
+            await ShowAsync(Translations.T("Finance_CouldNotSaveRuleTitle"),
+                $"{ex.Message}\n\n" + Translations.T("Finance_CouldNotSaveRuleHint"));
             return;
         }
 
@@ -325,8 +331,8 @@ public partial class PricesViewModel : ObservableObject
             // A custom-period pass must keep a concrete end date on edit too.
             if (row.IsCustomPeriod && !row.HasEndDate)
             {
-                await ShowAsync("End date required",
-                    "A custom period pass needs an end date — tick \"Has end date\" and pick when the period ends.");
+                await ShowAsync(Translations.T("Finance_EndDateRequiredTitle"),
+                    Translations.T("Finance_EndDateRequiredBody"));
                 return;
             }
 
@@ -345,7 +351,7 @@ public partial class PricesViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[PricesViewModel.SaveRuleAsync] {ex}");
-            await ShowAsync("Could not save price rule", ex.Message);
+            await ShowAsync(Translations.T("Finance_CouldNotSaveRuleTitle"), ex.Message);
         }
     }
 
@@ -355,9 +361,9 @@ public partial class PricesViewModel : ObservableObject
         if (row is null || !IsLoggedInInstructor) return;
 
         var ok = await _dialogs.ConfirmAsync(
-            "Delete price rule",
-            $"Delete the {row.TierName.ToLowerInvariant()} ({row.PriceSummary})?",
-            "Delete", "Cancel");
+            Translations.T("Finance_DeletePriceRuleTitle"),
+            string.Format(Translations.T("Finance_DeletePriceRuleBody"), row.TierName.ToLowerInvariant(), row.PriceSummary),
+            Translations.T("Finance_Delete"), Translations.T("Common_Cancel"));
         if (!ok) return;
 
         await _sheets.DeletePriceRuleAsync(row.Rule.Id);
@@ -398,27 +404,27 @@ public partial class PricesViewModel : ObservableObject
 
     private async Task<bool> ConfirmOverlapAsync(PriceRule candidate, PriceRule existing)
     {
-        static string TierLabel(PriceRule r) => (r.SessionCount, r.MonthCount) switch
+        string TierLabel(PriceRule r) => (r.SessionCount, r.MonthCount) switch
         {
-            _ when r.IsCustomPeriod => "custom period pass",
-            (0, 2) => "2-month unlimited pass",
-            (0, _) => "Unlimited monthly pass",
-            (1, _) => "Single-session ticket",
-            _      => $"{r.SessionCount}-session pass"
+            _ when r.IsCustomPeriod => Translations.T("Finance_TierCustomPeriodPass"),
+            (0, 2) => Translations.T("Finance_Tier2MonthPass"),
+            (0, _) => Translations.T("Finance_TierUnlimitedMonthlyPass"),
+            (1, _) => Translations.T("Finance_TierSingleSessionTicket"),
+            _      => string.Format(Translations.T("Finance_TierSessionPass"), r.SessionCount)
         };
 
-        static string Range(PriceRule r) => r.EndDate is { } e
-            ? $"{r.StartDate:yyyy-MM-dd} → {e:yyyy-MM-dd}"
-            : $"from {r.StartDate:yyyy-MM-dd} (no end date)";
+        string Range(PriceRule r) => r.EndDate is { } e
+            ? string.Format(Translations.T("Finance_DateRangeUntil"), r.StartDate.ToString("yyyy-MM-dd"), e.ToString("yyyy-MM-dd"))
+            : string.Format(Translations.T("Finance_DateRangeFromNoEnd"), r.StartDate.ToString("yyyy-MM-dd"));
 
         var tier = TierLabel(candidate).ToLowerInvariant();
 
         return await _dialogs.ConfirmAsync(
-            "⚠ Overlaps with another rule",
-            $"A {tier} already exists for {Range(existing)} at {existing.FullPrice:N0} Ft.\n\n" +
-            $"This rule covers {Range(candidate)} at {candidate.FullPrice:N0} Ft and overlaps with it.\n\n" +
-            "If you continue, this newer rule will be used whenever both apply.",
-            "Save anyway", "Cancel");
+            Translations.T("Finance_OverlapTitle"),
+            string.Format(Translations.T("Finance_OverlapBody"),
+                tier, Range(existing), existing.FullPrice.ToString("N0"),
+                Range(candidate), candidate.FullPrice.ToString("N0")),
+            Translations.T("Finance_SaveAnyway"), Translations.T("Common_Cancel"));
     }
 
     private Task ShowAsync(string title, string message)

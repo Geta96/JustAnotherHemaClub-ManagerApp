@@ -2,6 +2,8 @@
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        xmlns:views="clr-namespace:JustAnotherHemaClub.Views"
+       xmlns:conv="clr-namespace:JustAnotherHemaClub.Converters"
+       xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
        x:Class="JustAnotherHemaClub.AppShell"
        FlyoutBehavior="Flyout"
        FlyoutBackgroundColor="{StaticResource Cream}"
@@ -9,6 +11,10 @@
        Shell.BackgroundColor="{StaticResource Wine}"
        Shell.ForegroundColor="{StaticResource OnPrimary}"
        Title="JAHC Manager">
+
+    <Shell.Resources>
+        <conv:NavTitleMultiConverter x:Key="NavTitleMultiConverter" />
+    </Shell.Resources>
 
     <!-- Flyout header: crest + user line -->
     <Shell.FlyoutHeader>
@@ -82,10 +88,16 @@
                 </Label>
 
                 <Label Grid.Column="1"
-                       Text="{Binding Title}"
                        TextColor="{StaticResource Wine}"
                        FontSize="16" FontAttributes="Bold"
-                       VerticalOptions="Center" />
+                       VerticalOptions="Center">
+                    <Label.Text>
+                        <MultiBinding Converter="{StaticResource NavTitleMultiConverter}">
+                            <Binding Path="Title" />
+                            <Binding Path="[Nav_Home]" Source="{x:Static loc:LocalizationResourceManager.Instance}" />
+                        </MultiBinding>
+                    </Label.Text>
+                </Label>
 
                 <VisualStateManager.VisualStateGroups>
                     <VisualStateGroup x:Name="CommonStates">
@@ -111,7 +123,7 @@
                        HorizontalOptions="Center"
                        VerticalOptions="Center" />
                 <Label Grid.Column="1"
-                       Text="Logout"
+                       Text="{loc:Translate Nav_Logout}"
                        TextColor="{StaticResource DangerRed}"
                        FontSize="15" FontAttributes="Bold"
                        VerticalOptions="Center" />

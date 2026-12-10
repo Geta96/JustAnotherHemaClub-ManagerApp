@@ -86,7 +86,7 @@ public static class DuesCalculator
                 EffectivePaid:    alreadyPaid,
                 Outstanding:      0m,
                 Overpayment:      Math.Max(0m, alreadyPaid),
-                TierLabel:        "—",
+                TierLabel:        Translations.T("Dues_NoTier"),
                 IsCovered:        true,
                 IsOverpaid:       alreadyPaid > 0m);
 
@@ -94,7 +94,7 @@ public static class DuesCalculator
 
         // Group by (SessionCount, MonthCount) and pick the newest within each tier.
         var perTier = effective
-            .Where(r => !r.IsCustomPeriod)          // custom-period passes are billed once per window, not per month
+            .Where(r => !r.IsCustomPeriod)          // custom-period passes are billed once per month, not per month
             .Where(r => IsApplicable(r, sessionsAttended))
             .GroupBy(r => (r.SessionCount, r.MonthCount))
             .Select(g => g
@@ -104,7 +104,7 @@ public static class DuesCalculator
             .ToList();
 
         decimal bestCost  = decimal.MaxValue;
-        string  bestLabel = "—";
+        string  bestLabel = Translations.T("Dues_NoTier");
 
         foreach (var r in perTier)
         {
@@ -117,18 +117,18 @@ public static class DuesCalculator
                 // Amortize multi-month pass cost per calendar month.
                 var months = Math.Max(1, r.MonthCount);
                 cost  = price / months;
-                label = months == 1 ? "unlimited monthly pass"
-                                    : $"unlimited {months}-month pass";
+                label = months == 1 ? Translations.T("Dues_UnlimitedMonthlyPass")
+                                    : string.Format(Translations.T("Dues_UnlimitedMonthsPass"), months);
             }
             else if (r.SessionCount == 1)
             {
                 cost  = price * sessionsAttended;
-                label = "single ticket";
+                label = Translations.T("Dues_SingleTicket");
             }
             else
             {
                 cost  = price;
-                label = $"{r.SessionCount}-session pass";
+                label = string.Format(Translations.T("Dues_SessionPass"), r.SessionCount);
             }
 
             if (cost < bestCost) { bestCost = cost; bestLabel = label; }
@@ -141,7 +141,7 @@ public static class DuesCalculator
                 EffectivePaid:    alreadyPaid,
                 Outstanding:      0m,
                 Overpayment:      Math.Max(0m, alreadyPaid),
-                TierLabel:        "no applicable rule",
+                TierLabel:        Translations.T("Dues_NoApplicableRule"),
                 IsCovered:        true,
                 IsOverpaid:       alreadyPaid > 0m);
 
@@ -283,14 +283,14 @@ public static class DuesCalculator
             }
         }
 
-        // Paid enough THIS month to cover a whole month/period pass � they are
+        // Paid enough THIS month to cover a whole month/period pass — they are
         // simply covered for the month, even if the cheaper per-session tier was
         // billed because only a few sessions have happened so far.
         if (monthPrice > 0m && effectivePaidThisMonth >= monthPrice)
         {
             var overpay = effectivePaidThisMonth - monthPrice;
-            return ("Payed for the month",
-                    overpay > 0m ? $"with {overpay:N0} Ft overpay" : "");
+            return (Translations.T("Dues_PayedForMonth"),
+                    overpay > 0m ? string.Format(Translations.T("Dues_WithOverpay"), overpay.ToString("N0")) : "");
         }
 
         // Otherwise express the carried credit as prepaid future sessions.
@@ -300,13 +300,14 @@ public static class DuesCalculator
             if (sessions >= 1)
             {
                 var overpay = forwardCredit - sessions * perSession;
-                var s = $"Payed for {sessions} more session{(sessions == 1 ? "" : "s")}";
-                return (s, overpay > 0m ? $"with {overpay:N0} Ft overpay" : "");
+                var suffix = sessions == 1 ? "" : "s";
+                var s = string.Format(Translations.T("Dues_PayedForMoreSessions"), sessions, suffix);
+                return (s, overpay > 0m ? string.Format(Translations.T("Dues_WithOverpay"), overpay.ToString("N0")) : "");
             }
         }
 
-        // Nothing could interpret the position � plain overpay wording.
-        return ($"Overpayed by {forwardCredit:N0} Ft", "");
+        // Nothing could interpret the position — plain overpay wording.
+        return (string.Format(Translations.T("Dues_OverpayedBy"), forwardCredit.ToString("N0")), "");
     }
 
     private static bool IsApplicable(PriceRule r, int sessionsAttended) =>

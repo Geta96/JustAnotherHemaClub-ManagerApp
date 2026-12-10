@@ -46,6 +46,50 @@ html, body {
     font-size: 24px; cursor: pointer; line-height: 1;
 }
 
+/* --- Language toggle (top bar + flyout) --- */
+.lang-toggle-form { margin-left: auto; }
+.lang-toggle {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.4);
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.lang-toggle:hover { background: rgba(255,255,255,.22); }
+
+.flyout-lang-form { margin: 0; margin-top: auto; }
+.flyout-lang {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 6px 16px 2px;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-weight: 600; font-size: 13px;
+}
+.flyout-lang .nav-icon { width: auto; font-size: 16px; font-weight: 400; }
+.flyout-lang:hover { color: var(--wine); }
+
+/* --- Flag swatches (inline SVG; emoji flags don't render on Windows) --- */
+.flag-swatch {
+    display: inline-block;
+    width: 22px;
+    height: 16px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.15);
+    background-size: cover;
+    background-position: center;
+    flex: 0 0 auto;
+}
+.flag-hu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Crect width='3' height='2' fill='%23fff'/%3E%3Crect width='3' height='0.667' fill='%23CE2939'/%3E%3Crect y='1.333' width='3' height='0.667' fill='%23477050'/%3E%3C/svg%3E");
+}
+.flag-gb {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Crect width='60' height='30' fill='%2300247D'/%3E%3Cpath d='M0,0 60,30 M60,0 0,30' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M0,0 60,30 M60,0 0,30' stroke='%23CF142B' stroke-width='2'/%3E%3Cpath d='M30,0 30,30 M0,15 60,15' stroke='%23fff' stroke-width='10'/%3E%3Cpath d='M30,0 30,30 M0,15 60,15' stroke='%23CF142B' stroke-width='6'/%3E%3C/svg%3E");
+}
+
 /* --- Flyout / side nav --- */
 .flyout {
     position: fixed;
@@ -1403,8 +1447,7 @@ html, body {
 }
 
 .flyout-version {
-    margin-top: auto;
-    padding: 8px 16px;
+    padding: 2px 16px 8px;
     text-align: center;
     font-size: 12px;
     opacity: 0.6;
@@ -1611,31 +1654,3 @@ html, body {
 .finance-section-summary:hover .finance-add-btn { filter: brightness(1.08); }
 .finance-add-btn.expense { background: var(--muted); }
 .finance-add-btn.income  { background: #476FB5; }
-
-.finance-compact-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-.finance-compact-main { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.finance-compact-date { color: var(--wine); font-weight: 700; font-size: 13px; }
-.finance-compact-desc {
-    color: var(--muted);
-    font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.finance-compact-amount {
-    color: var(--slate);
-    font-weight: 700;
-    font-size: 16px;
-    white-space: nowrap;
-}
-
-/* Larger section headers for Dues / Expenses / Income on the Finance page. */
-.finance-group-title {
-    font-size: 17px;
-}

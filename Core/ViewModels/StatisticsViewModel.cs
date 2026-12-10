@@ -41,13 +41,13 @@ public partial class StatisticsViewModel : ObservableObject
 
     public string GdprSummary =>
         AllGdprOk
-            ? "All active fencers signed the GDPR statement."
-            : $"{MissingGdpr.Count} fencer(s) missing GDPR consent:";
+            ? Translations.T("Stats_GdprAllSigned")
+            : $"{MissingGdpr.Count} " + Translations.T("Stats_MissingGdprCount");
 
     public string LiabilitySummary =>
         AllLiabilityOk
-            ? "All active fencers signed the liability statement."
-            : $"{MissingLiability.Count} fencer(s) missing liability statement:";
+            ? Translations.T("Stats_LiabilityAllSigned")
+            : $"{MissingLiability.Count} " + Translations.T("Stats_MissingLiabilityCount");
 
     public string RecentAttendanceSubtitle { get; private set; } = "";
 
@@ -256,26 +256,28 @@ public partial class StatisticsViewModel : ObservableObject
 
         return new LeaderboardData
         {
-            RecentSubtitle = $"From {cutoff:MMM yyyy} to {today:MMM yyyy}",
+            RecentSubtitle = string.Format(Translations.T("Stats_RecentWindow"),
+                cutoff.ToString("MMM yyyy", Translations.CurrentLanguage == AppLanguage.Hungarian ? new System.Globalization.CultureInfo("hu-HU") : System.Globalization.CultureInfo.InvariantCulture),
+                today.ToString("MMM yyyy", Translations.CurrentLanguage == AppLanguage.Hungarian ? new System.Globalization.CultureInfo("hu-HU") : System.Globalization.CultureInfo.InvariantCulture)),
             Recent = recentCounts.Select((x, i) => new LeaderboardRow
             {
                 Rank = i + 1, Name = nameById[x.Id], Count = x.Count,
-                CountText = $"{x.Count} session(s)"
+                CountText = $"{x.Count} " + (x.Count == 1 ? Translations.T("Stats_Session") : Translations.T("Stats_Sessions"))
             }).ToList(),
             AllTime = allTimeCounts.Select((x, i) => new LeaderboardRow
             {
                 Rank = i + 1, Name = nameById[x.Id], Count = x.Count,
-                CountText = $"{x.Count} session(s)"
+                CountText = $"{x.Count} " + (x.Count == 1 ? Translations.T("Stats_Session") : Translations.T("Stats_Sessions"))
             }).ToList(),
             Givers = giverCounts.Select((x, i) => new LeaderboardRow
             {
                 Rank = i + 1, Name = nameById[x.Id], Count = x.Count,
-                CountText = $"{x.Count} lesson(s)"
+                CountText = $"{x.Count} " + (x.Count == 1 ? Translations.T("Stats_Lesson") : Translations.T("Stats_Lessons"))
             }).ToList(),
             Receivers = receiverCounts.Select((x, i) => new LeaderboardRow
             {
                 Rank = i + 1, Name = nameById[x.Id], Count = x.Count,
-                CountText = $"{x.Count} lesson(s)"
+                CountText = $"{x.Count} " + (x.Count == 1 ? Translations.T("Stats_Lesson") : Translations.T("Stats_Lessons"))
             }).ToList()
         };
     }

@@ -41,7 +41,9 @@ public sealed class NotificationJobService : JobService
                 .SetPersisted(false)
                 .SetPeriodic(FifteenMinutesMs);
 
-            scheduler.Schedule(builder.Build());
+            var jobInfo = builder.Build();
+            if (jobInfo is not null)
+                scheduler.Schedule(jobInfo);
         }
         catch
         {

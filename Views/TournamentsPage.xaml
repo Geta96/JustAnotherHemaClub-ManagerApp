@@ -2,13 +2,14 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.TournamentsPage"
              x:DataType="vm:TournamentsViewModel"
              Title="Tournaments">
 
     <Shell.TitleView>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Fill">
-            <Label Grid.Column="0" Text="Tournaments" Style="{StaticResource HeaderTitle}" />
+            <Label Grid.Column="0" Text="{loc:Translate Nav_Tournaments}" Style="{StaticResource HeaderTitle}" />
             <Label Grid.Column="1" Style="{StaticResource HeaderRefreshIcon}">
                 <Label.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnRefreshTapped" />
@@ -28,10 +29,10 @@
                     Stroke="{StaticResource Wine}" StrokeThickness="1"
                     StrokeShape="RoundRectangle 8"
                     Padding="10,2">
-                <Entry Placeholder="Filter by name..." Text="{Binding Filter}" />
+                <Entry Placeholder="{loc:Translate Tournaments_FilterPlaceholder}" Text="{Binding Filter}" />
             </Border>
 
-            <Button Text="+ New Tournament"
+            <Button Text="{loc:Translate Tournaments_NewTournamentBtn}"
                     BackgroundColor="#476FB5"
                     TextColor="{StaticResource Cream}"
                     Clicked="OnNewTournamentClicked" />
@@ -98,7 +99,7 @@
 
         <!-- Empty hint -->
         <Label Grid.Row="2"
-               Text="No tournaments yet. Tap '+ New Tournament' to create one."
+               Text="{loc:Translate Tournaments_NoTournamentsYet}"
                Style="{StaticResource Caption}"
                HorizontalOptions="Center" VerticalOptions="Center"
                IsVisible="{Binding HasNoTournaments}" />
@@ -110,7 +111,7 @@
             <ActivityIndicator IsRunning="{Binding IsLoading}"
                                Color="{StaticResource Wine}"
                                WidthRequest="48" HeightRequest="48" />
-            <Label Text="Loading..." TextColor="{StaticResource Wine}" FontAttributes="Bold" />
+            <Label Text="{loc:Translate Tournaments_LoadingDots}" TextColor="{StaticResource Wine}" FontAttributes="Bold" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustAnotherHemaClub.Models;
+using JustAnotherHemaClub.Services;
 
 namespace JustAnotherHemaClub.ViewModels;
 
@@ -10,19 +11,19 @@ public partial class TournamentRow : ObservableObject
     public TournamentRow(Tournament tournament) => Tournament = tournament;
 
     public string Id => Tournament.Id;
-    public string Name => string.IsNullOrWhiteSpace(Tournament.Name) ? "(unnamed)" : Tournament.Name;
+    public string Name => string.IsNullOrWhiteSpace(Tournament.Name) ? Translations.T("Tournaments_Unnamed") : Tournament.Name;
     public int FencerCount => Tournament.Fencers.Count(f => !f.IsWithdrawn);
-    public string FencerCountText => $"{FencerCount} fencer{(FencerCount == 1 ? "" : "s")}";
+    public string FencerCountText => $"{FencerCount} {(FencerCount == 1 ? Translations.T("Tournaments_FencerSingular") : Translations.T("Tournaments_FencerPlural"))}";
     public string CreatedAtText => Tournament.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd");
 
     public string StateText => Tournament.State switch
     {
-        TournamentState.Setup                 => "Setup",
-        TournamentState.PoolsInProgress       => "Pools in progress",
-        TournamentState.PoolsClosed           => "Pools closed",
-        TournamentState.EliminationInProgress => "Elimination in progress",
-        TournamentState.Finished              => "Finished",
-        _                                     => "?"
+        TournamentState.Setup                 => Translations.T("Tournaments_State_Setup"),
+        TournamentState.PoolsInProgress       => Translations.T("Tournaments_State_PoolsInProgress"),
+        TournamentState.PoolsClosed           => Translations.T("Tournaments_State_PoolsClosed"),
+        TournamentState.EliminationInProgress => Translations.T("Tournaments_State_EliminationInProgress"),
+        TournamentState.Finished              => Translations.T("Tournaments_State_Finished"),
+        _                                     => Translations.T("Tournaments_State_Unknown")
     };
 
     public string StateBadgeColor => Tournament.State switch

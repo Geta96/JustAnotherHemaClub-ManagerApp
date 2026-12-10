@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:JustAnotherHemaClub.ViewModels"
              xmlns:corevm="clr-namespace:JustAnotherHemaClub.ViewModels;assembly=JustAnotherHemaClub.Core"
+             xmlns:loc="clr-namespace:JustAnotherHemaClub.Services"
              x:Class="JustAnotherHemaClub.Views.HomePage"
              x:DataType="vm:HomeViewModel"
              Title="Home">
@@ -74,9 +75,9 @@
                         <TapGestureRecognizer Command="{Binding OpenAllNewsCommand}" />
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="News" Style="{StaticResource H2}" FontSize="16" />
+                        <Label Text="{loc:Translate Home_News}" Style="{StaticResource H2}" FontSize="16" />
 
-                        <Label Text="No news yet."
+                        <Label Text="{loc:Translate Home_NoNewsYet}"
                                Style="{StaticResource Caption}"
                                IsVisible="{Binding HasNoNews}" />
 
@@ -125,9 +126,9 @@
                 <!-- Pending password resets (instructors only) -->
                 <Border Style="{StaticResource Card}" IsVisible="{Binding HasPendingResets}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Pending password resets" Style="{StaticResource H2}" FontSize="16"/>
+                        <Label Text="{loc:Translate Home_PendingPasswordResets}" Style="{StaticResource H2}" FontSize="16"/>
                         <Label Text="{Binding PendingResetsText}" LineBreakMode="WordWrap" />
-                        <Button Text="Review requests"
+                        <Button Text="{loc:Translate Home_ReviewRequestsBtn}"
                                 BackgroundColor="{StaticResource Wine}"
                                 TextColor="{StaticResource Cream}"
                                 HeightRequest="48"
@@ -138,7 +139,7 @@
                 <!-- Pending payment requests (instructors only) -->
                 <Border Style="{StaticResource Card}" IsVisible="{Binding HasPendingPaymentRequests}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Pending payment requests" Style="{StaticResource H2}" FontSize="16" />
+                        <Label Text="{loc:Translate Home_PendingPaymentRequestsTitle}" Style="{StaticResource H2}" FontSize="16" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding PendingPaymentRequests}" Spacing="8">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="corevm:PaymentRequestRow">
@@ -150,18 +151,18 @@
                                                 <Label Grid.Column="1" Text="{Binding AmountText}"
                                                        FontAttributes="Bold" TextColor="{StaticResource Slate}" />
                                             </Grid>
-                                            <Label Text="{Binding PeriodText, StringFormat='For {0}'}"
+                                            <Label Text="{Binding ForPeriodText}"
                                                    Style="{StaticResource Caption}" />
                                             <Label Text="{Binding Request.Note}"
                                                    IsVisible="{Binding HasNote}"
                                                    Style="{StaticResource Caption}" />
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                                <Button Grid.Column="0" Text="Accept"
+                                                <Button Grid.Column="0" Text="{loc:Translate Home_AcceptBtn}"
                                                         BackgroundColor="#1F8A2E"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=AcceptPaymentRequestCommand}"
                                                         CommandParameter="{Binding .}" />
-                                                <Button Grid.Column="1" Text="Reject"
+                                                <Button Grid.Column="1" Text="{loc:Translate Home_RejectBtn}"
                                                         BackgroundColor="{StaticResource DangerRed}"
                                                         TextColor="{StaticResource Cream}"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=RejectPaymentRequestCommand}"
@@ -185,7 +186,7 @@
                     </Border.Shadow>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
-                            <Label Text="Next lesson:" Style="{StaticResource H2}"
+                            <Label Text="{loc:Translate Home_NextLesson}" Style="{StaticResource H2}"
                                    FontSize="16" />
                             <Label Text="{Binding NextLessonWhen}"
                                    FontSize="18" FontAttributes="Bold"
@@ -197,7 +198,7 @@
 
                         <!-- Blue Attend button (taller, nudged left via right margin) -->
                         <Button Grid.Column="1"
-                                Text="Attend"
+                                Text="{loc:Translate Home_Attend}"
                                 BackgroundColor="#476FB5"
                                 TextColor="{StaticResource Cream}"
                                 HeightRequest="48" Padding="18,0"
@@ -219,7 +220,7 @@
                                    TextColor="{StaticResource Wine}"
                                    FontSize="24" FontAttributes="Bold"
                                    VerticalOptions="Center" />
-                            <Label Text="Undo"
+                            <Label Text="{loc:Translate Home_Undo}"
                                    TextColor="{StaticResource Wine}"
                                    FontSize="16" FontAttributes="Bold"
                                    VerticalOptions="Center" />
@@ -230,14 +231,14 @@
                 <!-- Weekly training (dynamic) -->
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="Weekly trainings" Style="{StaticResource H2}" FontSize="16"/>
+                        <Label Text="{loc:Translate Home_WeeklyTrainingsTitle}" Style="{StaticResource H2}" FontSize="16"/>
 
                         <ActivityIndicator IsRunning="{Binding IsLoadingWeekly}"
                                            IsVisible="{Binding IsLoadingWeekly}"
                                            Color="{StaticResource Wine}"
                                            HorizontalOptions="Start" />
 
-                        <Label Text="No weekly trainings scheduled."
+                        <Label Text="{loc:Translate Home_NoWeeklyTrainingsScheduled}"
                                Style="{StaticResource Caption}"
                                IsVisible="{Binding HasNoWeeklyTrainings}" />
 
@@ -280,7 +281,7 @@
                                    TextColor="{StaticResource Wine}"
                                    VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                <Label Text="Payment status" Style="{StaticResource H2}" FontSize="16" />
+                                <Label Text="{loc:Translate Home_PaymentStatusTitle}" Style="{StaticResource H2}" FontSize="16" />
                                 <Label Text="{Binding PaymentStatusText}"
                                        TextColor="{Binding PaymentStatusColor}"
                                        FontSize="18" FontAttributes="Bold"
@@ -312,7 +313,7 @@
                                                                            Spacing="6"
                                                                            VerticalOptions="Center"
                                                                            IsVisible="{Binding Due.IsNotPaid}">
-                                                        <Label Text="{Binding Due.AmountDue, StringFormat='Owes {0:N0} Ft'}"
+                                                        <Label Text="{Binding Due.AmountDue, StringFormat='{0:N0} Ft esedékes'}"
                                                                TextColor="{StaticResource DangerRed}"
                                                                FontAttributes="Bold"
                                                                FontSize="16"
@@ -321,7 +322,7 @@
                                                     </HorizontalStackLayout>
 
                                                     <Label Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
-                                                           Text="✓ Paid"
+                                                           Text="{loc:Translate Home_PaidGlyph}"
                                                            IsVisible="{Binding Due.IsExactlyPaid}"
                                                            TextColor="#1F8A2E" FontAttributes="Bold" FontSize="16"
                                                            VerticalOptions="Center" />
@@ -356,7 +357,7 @@
                                                            TextColor="{StaticResource Wine}"
                                                            VerticalOptions="Center" />
                                                     <Label Grid.Column="1"
-                                                           Text="Ask to accept payment"
+                                                           Text="{loc:Translate Home_AskToAcceptPaymentTitle}"
                                                            FontAttributes="Bold"
                                                            TextColor="{StaticResource Wine}"
                                                            VerticalOptions="Center" />
@@ -410,8 +411,8 @@
                 <!-- About -->
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="About us" Style="{StaticResource H2}" FontSize="16"/>
-                        <Label Text="We're a HEMA (Historical European Martial Arts) club located in Budapest focused on longsword, footwork drills and free sparring."
+                        <Label Text="{loc:Translate Home_AboutUsTitle}" Style="{StaticResource H2}" FontSize="16"/>
+                        <Label Text="{loc:Translate Home_AboutUsText}"
                                LineHeight="1.3" />
                     </VerticalStackLayout>
                 </Border>
@@ -419,24 +420,24 @@
                 <!-- Social -->
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="Follow or Contact us" Style="{StaticResource H2}" FontSize="16"/>
+                        <Label Text="{loc:Translate Home_FollowOrContactUs}" Style="{StaticResource H2}" FontSize="16"/>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <Button Grid.Column="0" Text="Instagram"
+                            <Button Grid.Column="0" Text="{loc:Translate Home_Instagram}"
                                     BackgroundColor="#C13584" TextColor="{StaticResource Cream}"
                                     Command="{Binding OpenInstagramCommand}" />
-                            <Button Grid.Column="1" Text="Facebook"
+                            <Button Grid.Column="1" Text="{loc:Translate Home_Facebook}"
                                     BackgroundColor="#1877F2" TextColor="{StaticResource Cream}"
                                     Command="{Binding OpenFacebookCommand}" />
                         </Grid>
-                        <Button Text="Discord"
+                        <Button Text="{loc:Translate Home_Discord}"
                                 BackgroundColor="#5865F2" TextColor="{StaticResource Cream}"
                                 Command="{Binding OpenDiscordCommand}" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <Button Grid.Column="0" Text="Club HEMA Ratings"
+                            <Button Grid.Column="0" Text="{loc:Translate Home_ClubHemaRatingsBtn}"
                                     BackgroundColor="{StaticResource HemaRatingsBg}"
                                     TextColor="{StaticResource HemaRatingsText}"
                                     Command="{Binding OpenClubHemaRatingsCommand}" />
-                            <Button Grid.Column="1" Text="Tournament Calendar"
+                            <Button Grid.Column="1" Text="{loc:Translate Home_TournamentCalendarBtn}"
                                     BackgroundColor="#1F7A6C"
                                     TextColor="#EAF6F3"
                                     Command="{Binding OpenMhsCalendarCommand}" />
@@ -444,7 +445,7 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Label Text="More info coming soon."
+                <Label Text="{loc:Translate Home_MoreInfoComingSoon}"
                        Style="{StaticResource Caption}"
                        HorizontalOptions="Center" />
             </VerticalStackLayout>

@@ -1,32 +1,34 @@
 @page "/trainings"
 @using Microsoft.AspNetCore.Authorization
 @using System.Globalization
+@using JustAnotherHemaClub.Services
 @attribute [Authorize]
 @inject IGoogleSheetsService Sheets
 @inject AuthService Auth
 @inject UserSession Session
+@inject ILanguageService Language
 
-<PageTitle>Trainings · JAHC Manager</PageTitle>
+<PageTitle>Trainings — JAHC Manager</PageTitle>
 
-<h1 class="page-title">Trainings</h1>
+<h1 class="page-title">@T("Trainings_Title")</h1>
 
 <div class="tab-bar">
-    <a class="tab @(Tab == "trainings" ? "active" : "")" href="/trainings?tab=trainings">Trainings</a>
-    <a class="tab @(Tab == "weekly" ? "active" : "")" href="/trainings?tab=weekly">Weekly</a>
-    <a class="tab @(Tab == "lessons" ? "active" : "")" href="/trainings?tab=lessons">1 on 1</a>
+    <a class="tab @(Tab == "trainings" ? "active" : "")" href="/trainings?tab=trainings">@T("Trainings_Tab_Trainings")</a>
+    <a class="tab @(Tab == "weekly" ? "active" : "")" href="/trainings?tab=weekly">@T("Trainings_Tab_Weekly")</a>
+    <a class="tab @(Tab == "lessons" ? "active" : "")" href="/trainings?tab=lessons">@T("Trainings_Tab_Lessons")</a>
 </div>
 
 @if (_loading)
 {
-    <section class="card"><p class="muted">Loading…</p></section>
+    <section class="card"><p class="muted">@T("Trainings_Loading")</p></section>
 }
 else if (Tab == "weekly")
 {
     <section class="card">
-        <h2 class="card-title">Weekly trainings</h2>
+        <h2 class="card-title">@T("Trainings_WeeklyTrainings")</h2>
         @if (_weekly.Count == 0)
         {
-            <p class="muted">No recurring trainings yet.</p>
+            <p class="muted">@T("Trainings_NoRecurringTrainings")</p>
         }
         else
         {
@@ -39,47 +41,47 @@ else if (Tab == "weekly")
                             <span class="time">@FormatTime(r.TimeOfDay) – @FormatTime(EndOf(r))</span>
                             @if (r.EndDate.HasValue)
                             {
-                                <span class="topic">until @r.EndDate.Value.ToString("yyyy-MM-dd")</span>
+                                <span class="topic">@string.Format(T("Trainings_Until"), r.EndDate.Value.ToString("yyyy-MM-dd"))</span>
                             }
                         </div>
                         @if (!string.IsNullOrWhiteSpace(r.Topic))
                         {
-                            <span class="topic">Topic: @r.Topic</span>
+                            <span class="topic">@string.Format(T("Trainings_TopicLabel"), r.Topic)</span>
                         }
 
                         @if (Auth.IsLoggedInInstructor)
                         {
                             <details class="attendee-editor">
-                                <summary>Edit</summary>
+                                <summary>@T("Trainings_Edit")</summary>
                                 <form method="post" action="/weekly/save" class="stack-form">
                                     <input type="hidden" name="ruleId" value="@r.Id" />
-                                    <label>Topic
+                                    <label>@T("Trainings_Topic")
                                         <input type="text" name="topic" value="@r.Topic" />
                                     </label>
                                     <div class="field-row">
-                                        <label>Start
+                                        <label>@T("Trainings_StartTime")
                                             <input type="time" name="startTime" value="@FormatTime(r.TimeOfDay)" />
                                         </label>
-                                        <label>End
+                                        <label>@T("Trainings_EndTime")
                                             <input type="time" name="endTime" value="@FormatTime(EndOf(r))" />
                                         </label>
-                                        <label>Starts on
+                                        <label>@T("Trainings_StartsOn")
                                             <input type="date" name="startDate" value="@r.StartDate.ToString("yyyy-MM-dd")" />
                                         </label>
                                     </div>
                                     <label class="attendee-check">
                                         <input type="checkbox" name="hasEndDate" checked="@r.EndDate.HasValue" />
-                                        <span>Has end date</span>
+                                        <span>@T("Trainings_HasEndDate")</span>
                                     </label>
-                                    <label>End date
+                                    <label>@T("Trainings_EndDate")
                                         <input type="date" name="endDate"
                                                value="@((r.EndDate ?? DateTime.Today.AddMonths(1)).ToString("yyyy-MM-dd"))" />
                                     </label>
-                                    <button class="attend-btn" type="submit">Save changes</button>
+                                    <button class="attend-btn" type="submit">@T("Trainings_SaveChanges")</button>
                                 </form>
                                 <form method="post" action="/weekly/delete" class="stack-form">
                                     <input type="hidden" name="ruleId" value="@r.Id" />
-                                    <button class="danger-btn" type="submit">Delete</button>
+                                    <button class="danger-btn" type="submit">@T("Trainings_Delete")</button>
                                 </form>
                             </details>
                         }
@@ -91,13 +93,13 @@ else if (Tab == "weekly")
         @if (Auth.IsLoggedInInstructor)
         {
             <details class="attendee-editor add-block">
-                <summary>Add weekly training</summary>
+                <summary>@T("Trainings_AddWeeklyTraining")</summary>
                 <form method="post" action="/weekly/add" class="stack-form">
-                    <label>Topic
+                    <label>@T("Trainings_Topic")
                         <input type="text" name="topic" />
                     </label>
                     <div class="field-row">
-                        <label>Day
+                        <label>@T("Trainings_Day")
                             <select name="dayOfWeek">
                                 @foreach (var d in Enum.GetValues<DayOfWeek>())
                                 {
@@ -105,27 +107,27 @@ else if (Tab == "weekly")
                                 }
                             </select>
                         </label>
-                        <label>Start
+                        <label>@T("Trainings_StartTime")
                             <input type="time" name="startTime" value="18:00" />
                         </label>
-                        <label>End
+                        <label>@T("Trainings_EndTime")
                             <input type="time" name="endTime" value="20:00" />
                         </label>
                     </div>
                     <div class="field-row">
-                        <label>Starts on
+                        <label>@T("Trainings_StartsOn")
                             <input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
                         </label>
                     </div>
                     <label class="attendee-check">
                         <input type="checkbox" name="hasEndDate" />
-                        <span>Has end date</span>
+                        <span>@T("Trainings_HasEndDate")</span>
                     </label>
-                    <label>End date
+                    <label>@T("Trainings_EndDate")
                         <input type="date" name="endDate"
                                value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")" />
                     </label>
-                    <button class="attend-btn" type="submit">Add weekly training</button>
+                    <button class="attend-btn" type="submit">@T("Trainings_AddWeeklyTraining")</button>
                 </form>
             </details>
         }
@@ -134,11 +136,11 @@ else if (Tab == "weekly")
 else if (Tab == "lessons")
 {
     <section class="card">
-        <h2 class="card-title">1 on 1 lessons</h2>
+        <h2 class="card-title">@T("Trainings_OneOnOneLessons")</h2>
 
         @if (_lessons.Count == 0)
         {
-            <p class="muted">No 1 on 1 lessons.</p>
+            <p class="muted">@T("Trainings_NoLessons")</p>
         }
         else
         {
@@ -152,12 +154,12 @@ else if (Tab == "lessons")
                             <span class="day">@l.Date.ToString("ddd dd MMM HH:mm", CultureInfo.InvariantCulture)</span>
                             @if (l.Status == IndividualLessonStatus.Requested)
                             {
-                                <span class="pill pending">Pending</span>
+                                <span class="pill pending">@T("Trainings_Pending")</span>
                             }
                         </div>
                         <span class="topic">
-                            @NameOf(l.StudentId) • @InstructorLabel(l)
-                            @(string.IsNullOrWhiteSpace(l.Topic) ? "" : $" — {l.Topic}")
+                            @NameOf(l.StudentId) · @InstructorLabel(l)
+                            @(string.IsNullOrWhiteSpace(l.Topic) ? "" : $" · {l.Topic}")
                         </span>
 
                         @* Instructor targeted by a request: accept / reject *@
@@ -166,11 +168,11 @@ else if (Tab == "lessons")
                             <div class="field-row">
                                 <form method="post" action="/lessons/accept" class="inline-form">
                                     <input type="hidden" name="lessonId" value="@l.Id" />
-                                    <button class="accept-btn" type="submit">Accept</button>
+                                    <button class="accept-btn" type="submit">@T("Trainings_Accept")</button>
                                 </form>
                                 <form method="post" action="/lessons/reject" class="inline-form">
                                     <input type="hidden" name="lessonId" value="@l.Id" />
-                                    <button class="danger-btn" type="submit">Reject</button>
+                                    <button class="danger-btn" type="submit">@T("Trainings_Reject")</button>
                                 </form>
                             </div>
                         }
@@ -179,26 +181,26 @@ else if (Tab == "lessons")
                         @if (Auth.IsLoggedInInstructor)
                         {
                             <details class="attendee-editor">
-                                <summary>Details</summary>
+                                <summary>@T("Trainings_Details")</summary>
                                 @if (l.Status == IndividualLessonStatus.Accepted)
                                 {
                                     <form method="post" action="/lessons/save" class="stack-form">
                                         <input type="hidden" name="lessonId" value="@l.Id" />
-                                        <label>Topic
+                                        <label>@T("Trainings_Topic")
                                             <input type="text" name="topic" value="@l.Topic" />
                                         </label>
-                                        <label>Notes (hidden from students)
+                                        <label>@T("Trainings_NotesHidden")
                                             <textarea name="notes" rows="2">@l.Notes</textarea>
                                         </label>
-                                        <label>Next session idea (hidden from students)
+                                        <label>@T("Trainings_NextIdeaHidden")
                                             <textarea name="nextIdea" rows="2">@l.NextIdea</textarea>
                                         </label>
-                                        <button class="attend-btn" type="submit">Save</button>
+                                        <button class="attend-btn" type="submit">@T("Trainings_Save")</button>
                                     </form>
                                 }
                                 <form method="post" action="/lessons/delete" class="stack-form">
                                     <input type="hidden" name="lessonId" value="@l.Id" />
-                                    <button class="danger-btn" type="submit">Delete</button>
+                                    <button class="danger-btn" type="submit">@T("Trainings_Delete")</button>
                                 </form>
                             </details>
                         }
@@ -211,14 +213,14 @@ else if (Tab == "lessons")
         @if (Auth.IsLoggedInInstructor)
         {
             <details class="attendee-editor add-block">
-                <summary>Add as instructor (direct)</summary>
+                <summary>@T("Trainings_AddAsInstructorDirect")</summary>
                 <form method="post" action="/lessons/create" class="stack-form">
                     <input type="hidden" name="mode" value="direct" />
                     <div class="field-row">
-                        <label>Date <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
-                        <label>Time <input type="time" name="time" value="18:00" /></label>
+                        <label>@T("Trainings_Date") <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+                        <label>@T("Trainings_Time") <input type="time" name="time" value="18:00" /></label>
                     </div>
-                    <label>Student
+                    <label>@T("Trainings_Student")
                         <select name="studentId">
                             @foreach (var f in _activeFencers.Where(f => f.Id != _meId))
                             {
@@ -226,7 +228,7 @@ else if (Tab == "lessons")
                             }
                         </select>
                     </label>
-                    <label>Instructor
+                    <label>@T("Trainings_Instructor")
                         <select name="instructorId">
                             @foreach (var f in _instructors)
                             {
@@ -234,10 +236,10 @@ else if (Tab == "lessons")
                             }
                         </select>
                     </label>
-                    <label>Topic <input type="text" name="topic" /></label>
-                    <label>Notes (hidden from students) <textarea name="notes" rows="2"></textarea></label>
-                    <label>Next session idea (hidden from students) <textarea name="nextIdea" rows="2"></textarea></label>
-                    <button class="attend-btn" type="submit">Save lesson</button>
+                    <label>@T("Trainings_Topic") <input type="text" name="topic" /></label>
+                    <label>@T("Trainings_NotesHidden") <textarea name="notes" rows="2"></textarea></label>
+                    <label>@T("Trainings_NextIdeaHidden") <textarea name="nextIdea" rows="2"></textarea></label>
+                    <button class="attend-btn" type="submit">@T("Trainings_SaveLesson")</button>
                 </form>
             </details>
         }
@@ -245,16 +247,16 @@ else if (Tab == "lessons")
         @if (Auth.IsLoggedInFencer && !Auth.IsGuest)
         {
             <details class="attendee-editor add-block">
-                <summary>Request a 1 on 1 lesson</summary>
+                <summary>@T("Trainings_RequestLesson")</summary>
                 <form method="post" action="/lessons/create" class="stack-form">
                     <input type="hidden" name="mode" value="request" />
                     <div class="field-row">
-                        <label>Date <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
-                        <label>Time <input type="time" name="time" value="18:00" /></label>
+                        <label>@T("Trainings_Date") <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+                        <label>@T("Trainings_Time") <input type="time" name="time" value="18:00" /></label>
                     </div>
-                    <label>Topic <input type="text" name="topic" /></label>
+                    <label>@T("Trainings_Topic") <input type="text" name="topic" /></label>
                     <div class="request-targets">
-                        <span class="field-label">Request from instructor(s)</span>
+                        <span class="field-label">@T("Trainings_RequestFromInstructors")</span>
                         @foreach (var f in _instructors.Where(i => i.Id != _meId))
                         {
                             <label class="attendee-check">
@@ -263,7 +265,7 @@ else if (Tab == "lessons")
                             </label>
                         }
                     </div>
-                    <button class="attend-btn" type="submit">Send request</button>
+                    <button class="attend-btn" type="submit">@T("Trainings_SendRequest")</button>
                 </form>
             </details>
         }
@@ -273,7 +275,7 @@ else
 {
     @if (_trainingsByMonth.Count == 0)
     {
-        <section class="card"><p class="muted">No trainings yet.</p></section>
+        <section class="card"><p class="muted">@T("Trainings_NoTrainingsYet")</p></section>
     }
     else
     {
@@ -282,18 +284,18 @@ else
         {
             <form method="get" action="/trainings" class="fencer-picker-bar">
                 <input type="hidden" name="tab" value="trainings" />
-                <label class="fencer-picker-label" for="trainings-fencer-select">Show fencer:</label>
+                <label class="fencer-picker-label" for="trainings-fencer-select">@T("Trainings_ShowFencer")</label>
                 <select id="trainings-fencer-select" name="fencer" onchange="this.form.submit()">
                     @foreach (var opt in _fencerFilterOptions)
                     {
-                        <option value="@opt.Id" selected="@(opt.Id == (FencerFilter ?? ""))">@opt.Name</option>
+                        <option value="@opt.Id" selected="@(opt.Id == (FencerFilter ?? ""))">@(opt.Id == "" ? T("Trainings_AllFencers") : opt.Name)</option>
                     }
                 </select>
-                <noscript><button class="attend-btn" type="submit">Filter</button></noscript>
+                <noscript><button class="attend-btn" type="submit">@T("Trainings_Filter")</button></noscript>
             </form>
         }
 
-        <h2 class="page-title" style="font-size:1.4rem;margin:14px auto 8px;">Trainings by month</h2>
+        <h2 class="page-title" style="font-size:1.4rem;margin:14px auto 8px;">@T("Trainings_TrainingsByMonth")</h2>
 
         @foreach (var month in _trainingsByMonth)
         {
@@ -315,9 +317,9 @@ else
                             var attending = _meId is not null && t.AttendeeFencerIds.Contains(_meId);
                             if (isCurrentMonth)
                             {
-                                var sectionLabel = t.Date.Date > DateTime.Today ? "Future trainings"
-                                    : t.Date.Date == DateTime.Today ? "Today's training"
-                                    : "Past trainings";
+                                var sectionLabel = t.Date.Date > DateTime.Today ? T("Trainings_FutureTrainings")
+                                    : t.Date.Date == DateTime.Today ? T("Trainings_TodaysTraining")
+                                    : T("Trainings_PastTrainings");
                                 if (sectionLabel != lastSection)
                                 {
                                     lastSection = sectionLabel;
@@ -345,11 +347,11 @@ else
                                             <input type="hidden" name="returnUrl" value="/trainings?tab=trainings" />
                                             @if (attending)
                                             {
-                                                <button class="attend-btn attend-btn-on" type="submit">&#10003; Attending</button>
+                                                <button class="attend-btn attend-btn-on" type="submit">&#10003; @T("Trainings_Attending")</button>
                                             }
                                             else
                                             {
-                                                <button class="attend-btn" type="submit">Attend</button>
+                                                <button class="attend-btn" type="submit">@T("Trainings_Attend")</button>
                                             }
                                         </form>
                                     }
@@ -358,7 +360,7 @@ else
                                 @if (Auth.IsLoggedInInstructor)
                                 {
                                     <details class="attendee-editor">
-                                        <summary>Attendees (@t.AttendeeFencerIds.Count)</summary>
+                                        <summary>@string.Format(T("Trainings_Attendees"), t.AttendeeFencerIds.Count)</summary>
                                         <form method="post" action="/trainings/attendees" class="attendee-form">
                                             <input type="hidden" name="trainingId" value="@t.Id" />
                                             <input type="hidden" name="returnUrl" value="/trainings?tab=trainings" />
@@ -372,7 +374,7 @@ else
                                                     </label>
                                                 }
                                             </div>
-                                            <button class="attend-btn" type="submit">Save attendees</button>
+                                            <button class="attend-btn" type="submit">@T("Trainings_SaveAttendees")</button>
                                         </form>
                                     </details>
                                 }
@@ -386,6 +388,8 @@ else
 }
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "tab")]
     private string? TabParam { get; set; }
 
@@ -499,7 +503,7 @@ else
 
     private string InstructorLabel(IndividualLesson l) =>
         l.Status == IndividualLessonStatus.Requested
-            ? $"Requested ({l.RequestedInstructorIds.Count})"
+            ? string.Format(T("Trainings_Requested"), l.RequestedInstructorIds.Count)
             : NameOf(l.InstructorId);
 
     private static string FormatTime(TimeSpan t) => t.ToString(@"hh\:mm");

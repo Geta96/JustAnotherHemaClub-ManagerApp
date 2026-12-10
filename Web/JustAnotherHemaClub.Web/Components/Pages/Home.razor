@@ -7,10 +7,11 @@
 @inject AuthService Auth
 @inject UserSession Session
 @inject IWebHostEnvironment Env
+@inject ILanguageService Language
 
-<PageTitle>Home · JAHC Manager</PageTitle>
+<PageTitle>Home - JAHC Manager</PageTitle>
 
-<h1 class="page-title">Home</h1>
+<h1 class="page-title">@T("Home_Title")</h1>
 
 @if (_heroImages.Count > 0)
 {
@@ -40,11 +41,11 @@
 }
 
 <section class="card">
-    <h2 class="card-title">News</h2>
+    <h2 class="card-title">@T("Home_News")</h2>
     @if (_news.Count == 0)
     {
         <a href="/news" class="news-home-item weekly-row">
-            <span class="muted">No news yet.</span>
+            <span class="muted">@T("Home_NoNewsYet")</span>
         </a>
     }
     else
@@ -81,45 +82,45 @@
 @if (_pendingResets.Count > 0)
 {
     <section class="card">
-        <h2 class="card-title">Pending password resets</h2>
+        <h2 class="card-title">@T("Home_PendingResets")</h2>
         <p class="payment-status grey">
-            @_pendingResets.Count fencer@(_pendingResets.Count == 1 ? " is" : "s are") waiting for a password reset approval.
+            @_pendingResets.Count @(_pendingResets.Count == 1 ? T("Home_FencerWaiting") : T("Home_FencersWaiting"))
         </p>
         <ul>
             @foreach (var p in _pendingResets)
             {
-                <li>@p.DisplayName@(string.IsNullOrWhiteSpace(p.Username) ? "" : $" (@{p.Username})")</li>
+                <li>@p.DisplayName@(string.IsNullOrWhiteSpace(p.Username) ? "" : $" ({p.Username})")</li>
             }
         </ul>
-        <a class="attend-btn" href="/fencers">Review requests</a>
+        <a class="attend-btn" href="/fencers">@T("Home_ReviewRequests")</a>
     </section>
 }
 
 @if (Auth.IsLoggedInInstructor && _pendingPaymentRequests.Count > 0)
 {
     <section class="card">
-        <h2 class="card-title">Pending payment requests</h2>
+        <h2 class="card-title">@T("Home_PendingPaymentRequests")</h2>
         <ul class="weekly-list">
             @foreach (var r in _pendingPaymentRequests)
             {
                 <li class="weekly-row training-row-outer">
                     <div class="training-row">
                         <div class="training-main">
-                            <span class="day wine">@(_fencerNames.GetValueOrDefault(r.FencerId, "Unknown"))</span>
-                            <span class="topic">@r.Year-@r.Month.ToString("00") · @r.Amount.ToString("N0") Ft@(string.IsNullOrWhiteSpace(r.Note) ? "" : $" — {r.Note}")</span>
+                            <span class="day wine">@(_fencerNames.GetValueOrDefault(r.FencerId, T("Home_Unknown")))</span>
+                            <span class="topic">@r.Year-@r.Month.ToString("00") - @r.Amount.ToString("N0") Ft@(string.IsNullOrWhiteSpace(r.Note) ? "" : $" - {r.Note}")</span>
                         </div>
                         <div class="field-row">
                             <form method="post" action="/finance/request/review" class="inline-form">
                                 <input type="hidden" name="requestId" value="@r.Id" />
                                 <input type="hidden" name="decision" value="accept" />
                                 <input type="hidden" name="returnUrl" value="/" />
-                                <button class="accept-btn" type="submit">Accept</button>
+                                <button class="accept-btn" type="submit">@T("Home_Accept")</button>
                             </form>
                             <form method="post" action="/finance/request/review" class="inline-form">
                                 <input type="hidden" name="requestId" value="@r.Id" />
                                 <input type="hidden" name="decision" value="reject" />
                                 <input type="hidden" name="returnUrl" value="/" />
-                                <button class="danger-btn" type="submit">Reject</button>
+                                <button class="danger-btn" type="submit">@T("Home_Reject")</button>
                             </form>
                         </div>
                     </div>
@@ -134,7 +135,7 @@
     <section class="card next-lesson @(_isAttending ? "attending" : "")">
         <div class="next-lesson-row">
             <div class="next-lesson-info">
-                <h2 class="card-title">Next lesson:</h2>
+                <h2 class="card-title">@T("Home_NextLesson")</h2>
                 <div class="next-lesson-when">@_nextLessonWhen</div>
                 @if (!string.IsNullOrWhiteSpace(_nextLessonTopic))
                 {
@@ -151,11 +152,11 @@
                     <input type="hidden" name="attending" value="@(_isAttending ? "1" : "0")" />
                     @if (_isAttending)
                     {
-                        <button class="undo-attend" type="submit">&#8617; Undo</button>
+                        <button class="undo-attend" type="submit">&#8617; @T("Home_Undo")</button>
                     }
                     else
                     {
-                        <button class="attend-btn" type="submit">Attend</button>
+                        <button class="attend-btn" type="submit">@T("Home_Attend")</button>
                     }
                 </form>
             }
@@ -164,15 +165,15 @@
 }
 
 <section class="card">
-    <h2 class="card-title">Weekly Trainings</h2>
+    <h2 class="card-title">@T("Home_WeeklyTrainings")</h2>
 
     @if (_loading)
     {
-        <p class="muted">Loading…</p>
+        <p class="muted">@T("Common_Loading")</p>
     }
     else if (_weekly.Count == 0)
     {
-        <p class="muted">No weekly trainings scheduled.</p>
+        <p class="muted">@T("Home_NoWeeklyTrainings")</p>
     }
     else
     {
@@ -199,7 +200,7 @@
     <details class="card month-card" open="@(RequestSent == "1")">
         <summary class="month-summary">
             <span class="month-head">
-                <span class="card-title" style="margin:0;">Payment status</span>
+                <span class="card-title" style="margin:0;">@T("Home_PaymentStatus")</span>
                 <span class="payment-status @_paymentStatusClass">@_paymentStatusText</span>
             </span>
         </summary>
@@ -229,17 +230,17 @@
                                 }
                                 else if (m.IsPaid)
                                 {
-                                    <span class="pay-ok">&#10003; Paid</span>
+                                    <span class="pay-ok">&#10003; @T("Home_Paid")</span>
                                 }
                                 else
                                 {
-                                    <span class="pay-due">Owes @m.AmountDue.ToString("N0") Ft</span>
+                                    <span class="pay-due">@T("Home_Owes") @m.AmountDue.ToString("N0") Ft</span>
                                 }
                             </div>
                         </div>
 
                         <details class="attendee-editor">
-                            <summary>Ask to accept payment</summary>
+                            <summary>@T("Home_AskToAcceptPayment")</summary>
                             <div class="pay-options">
                                 @foreach (var opt in m.Options)
                                 {
@@ -259,19 +260,19 @@
                                 <input type="hidden" name="year" value="@m.Year" />
                                 <input type="hidden" name="month" value="@m.Month" />
                                 <input type="hidden" name="returnUrl" value="/" />
-                                <label>Custom amount (Ft)
+                                <label>@T("Home_CustomAmount")
                                     <input type="number" name="amount" step="any" min="1" required />
                                 </label>
-                                <label>Note (optional)
+                                <label>@T("Home_NoteOptional")
                                     <input type="text" name="note" />
                                 </label>
-                                <button class="pay-btn pay-custom" type="submit">Ask to accept custom amount</button>
+                                <button class="pay-btn pay-custom" type="submit">@T("Home_AskCustomAmount")</button>
                             </form>
                         </details>
 
                         @if (isSentMonth)
                         {
-                            <div class="alert success">&#10003; Request sent! An instructor will review your payment shortly.</div>
+                            <div class="alert success">&#10003; @T("Home_RequestSent")</div>
                         }
                     </li>
                 }
@@ -281,25 +282,26 @@
 }
 
 <section class="card">
-    <h2 class="card-title">About us</h2>
-    <p>We're a HEMA (Historical European Martial Arts) club located in Budapest focused on
-       longsword, footwork drills and free sparring.</p>
+    <h2 class="card-title">@T("Home_AboutUs")</h2>
+    <p>@T("Home_AboutUsText")</p>
 </section>
 
 <section class="card">
-    <h2 class="card-title">Follow or Contact us</h2>
+    <h2 class="card-title">@T("Home_FollowOrContact")</h2>
     <div class="social-grid">
         <a class="social-btn instagram" href="@InstagramUrl" target="_blank" rel="noopener">Instagram</a>
         <a class="social-btn facebook" href="@FacebookUrl" target="_blank" rel="noopener">Facebook</a>
         <a class="social-btn discord" href="@DiscordUrl" target="_blank" rel="noopener">Discord</a>
     </div>
     <div class="social-grid" style="margin-top:10px;">
-        <a class="hema-btn" style="flex:1 1 0;" href="https://@ClubHemaRatingsUrl" target="_blank" rel="noopener">Club HEMA Ratings</a>
-        <a class="calendar-btn" style="flex:1 1 0;" href="@MhsCalendarUrl" target="_blank" rel="noopener">Tournament Calendar</a>
+        <a class="hema-btn" style="flex:1 1 0;" href="https://@ClubHemaRatingsUrl" target="_blank" rel="noopener">@T("Home_ClubHemaRatings")</a>
+        <a class="calendar-btn" style="flex:1 1 0;" href="@MhsCalendarUrl" target="_blank" rel="noopener">@T("Home_TournamentCalendar")</a>
     </div>
 </section>
 
 @code {
+    private string T(string key) => Translations.T(Language.Current, key);
+
     [SupplyParameterFromQuery(Name = "newsIdx")]
     private int? NewsIdxParam { get; set; }
 
@@ -359,6 +361,7 @@
     {
         public int Year;
         public int Month;
+        public AppLanguage Language = AppLanguage.English;
         public string Title => new DateTime(Year, Month, 1).ToString("yyyy MMMM", System.Globalization.CultureInfo.InvariantCulture);
         public required Fencer Fencer;
         public int SessionsAttended;
@@ -389,15 +392,17 @@
         {
             get
             {
-                var student = Fencer.IsStudent ? " · student" : "";
-                if (SessionsAttended == 0) return "No sessions";
-                var s = $"{SessionsAttended} session{(SessionsAttended == 1 ? "" : "s")}";
+                string T(string key) => Translations.T(Language, key);
+                var student = Fencer.IsStudent ? $" · {T("Home_Student")}" : "";
+                if (SessionsAttended == 0) return T("Home_NoSessions");
+                var sessionWord = SessionsAttended == 1 ? T("Home_SessionSingular") : T("Home_SessionPlural");
+                var s = $"{SessionsAttended} {sessionWord}";
                 if (IsOverpaid) return $"{s} · {TierLabel} · {LowerFirst(OverpaymentText)}{student}";
                 if (IsPaid)
                     return AlreadyPaid > 0
-                        ? $"{s} · {TierLabel} · paid {AlreadyPaid:N0} Ft \u2713{student}"
-                        : $"{s} · {TierLabel} · covered by credit \u2713{student}";
-                if (AlreadyPaid > 0) return $"{s} · {TierLabel} · paid {AlreadyPaid:N0}, +{AmountDue:N0} Ft due{student}";
+                        ? $"{s} · {TierLabel} · {T("Home_PaidAmount")} {AlreadyPaid:N0} Ft \u2713{student}"
+                        : $"{s} · {TierLabel} · {T("Home_CoveredByCredit")} \u2713{student}";
+                if (AlreadyPaid > 0) return $"{s} · {TierLabel} · {T("Home_PaidAmount")} {AlreadyPaid:N0}, +{AmountDue:N0} Ft {T("Home_Due")}{student}";
                 return $"{s} · {TierLabel} · {AmountDue:N0} Ft{student}";
             }
         }
@@ -517,7 +522,7 @@
                     : r.EndTimeOfDay;
 
                 _weekly.Add(new WeeklyRow(
-                    DayShort: r.DayOfWeek.ToString().Substring(0, 3),
+                    DayShort: DayShort(Language.Current, r.DayOfWeek),
                     TimeRange: $"{r.TimeOfDay:hh\\:mm} \u2013 {end:hh\\:mm}",
                     Topic: r.Topic ?? ""));
             }
@@ -617,7 +622,7 @@
                 topic = nextMaterialized!.Topic ?? "";
             }
 
-            _nextLessonWhen = $"{FormatFriendlyDay(whenStart)} at {whenStart:HH\\:mm}";
+            _nextLessonWhen = $"{FormatFriendlyDay(Language.Current, whenStart)} {T("Home_At")} {whenStart:HH\\:mm}";
             _nextLessonTopic = topic;
 
             _canAttend = me is not null && !Auth.IsGuest &&
@@ -694,6 +699,7 @@
                 {
                     Year = r.Year,
                     Month = r.Month,
+                    Language = Language.Current,
                     Fencer = me2,
                     SessionsAttended = quote.SessionsAttended,
                     TotalCost = quote.TotalDue,
@@ -724,10 +730,10 @@
                         summary.ThisMonthEffectivePaid, summary.FinalCredit, me2.IsStudent,
                         currentMonthRules), "ok"),
                 FencerDuesLedger.DuesStatus.DueThisMonth =>
-                    ($"Due {summary.ThisMonthOutstanding:N0} Ft by the end of this month", "grey"),
+                    (string.Format(T("Home_DueThisMonth"), summary.ThisMonthOutstanding.ToString("N0")), "grey"),
                 FencerDuesLedger.DuesStatus.DueWithArrears =>
-                    ($"Due {summary.TotalOutstanding:N0} Ft", "danger"),
-                _ => ("All payed up", "ok"),
+                    (string.Format(T("Home_DueWithArrears"), summary.TotalOutstanding.ToString("N0")), "danger"),
+                _ => (T("Home_AllPaidUp"), "ok"),
             };
 
             _hasPaymentStatus = true;
@@ -788,13 +794,13 @@
         return candidate;
     }
 
-    private static string FormatFriendlyDay(DateTime when)
+    private static string FormatFriendlyDay(AppLanguage language, DateTime when)
     {
         var day = when.Date;
         var today = DateTime.Today;
 
-        if (day == today) return "Today";
-        if (day == today.AddDays(1)) return "Tomorrow";
+        if (day == today) return Translations.T(language, "Home_Today");
+        if (day == today.AddDays(1)) return Translations.T(language, "Home_Tomorrow");
         if (day < today.AddDays(7)) return Capitalize(day.ToString("dddd"));
         return day.ToString("d MMM");
     }
@@ -834,5 +840,25 @@
                 .OrderByDescending(r => r.RequestedAtUtc));
         }
         catch { /* best-effort */ }
+    }
+
+    private static string DayShort(AppLanguage language, DayOfWeek dayOfWeek)
+    {
+        // Example implementation, adjust as needed for your translations
+        return language switch
+        {
+            AppLanguage.Hungarian => dayOfWeek switch
+            {
+                DayOfWeek.Monday => "Hét",
+                DayOfWeek.Tuesday => "Kedd",
+                DayOfWeek.Wednesday => "Sze",
+                DayOfWeek.Thursday => "Csüt",
+                DayOfWeek.Friday => "Pén",
+                DayOfWeek.Saturday => "Szo",
+                DayOfWeek.Sunday => "Vas",
+                _ => dayOfWeek.ToString().Substring(0, 3)
+            },
+            _ => dayOfWeek.ToString().Substring(0, 3)
+        };
     }
 }
